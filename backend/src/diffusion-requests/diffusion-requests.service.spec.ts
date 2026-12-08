@@ -64,6 +64,14 @@ describe('DiffusionRequestsService', () => {
       departmentId: department.id,
       title: saved.title,
       description: saved.description,
+      objective: 'Acercar a los jóvenes de la comunidad.',
+      contactName: 'María Pérez',
+      contactPhone: '+54 381 555 1234',
+      contactEmail: 'maria@example.com',
+      eventDate: '2027-01-20',
+      location: 'Iglesia Tucumán Centro',
+      targetAudience: 'Jóvenes y adolescentes',
+      openToPublic: true,
       requestType: 'social_media' as never,
     }, 'user-1');
 
