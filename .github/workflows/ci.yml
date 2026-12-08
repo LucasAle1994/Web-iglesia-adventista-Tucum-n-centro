@@ -19,8 +19,10 @@ jobs:
     name: Install, lint, test and build
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout branch head
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
 
       - name: Configure Node.js
         uses: actions/setup-node@v4
