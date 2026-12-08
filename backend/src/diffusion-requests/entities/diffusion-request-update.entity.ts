@@ -1,7 +1,9 @@
 import {
+  Check,
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryColumn,
@@ -13,6 +15,8 @@ import { DiffusionRequestStatus } from '../enums/diffusion-request-status.enum';
 export type DiffusionRequestUpdateType = 'note' | 'status_changed' | 'assigned';
 
 @Entity({ name: 'diffusion_request_updates' })
+@Index('IDX_diffusion_request_updates_request_created', ['request', 'createdAt'])
+@Check('CK_diffusion_request_updates_type', '"type" IN (\'note\', \'status_changed\', \'assigned\')')
 export class DiffusionRequestUpdate {
   @PrimaryColumn('uuid')
   id!: string;
