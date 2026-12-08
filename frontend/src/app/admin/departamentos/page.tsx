@@ -41,8 +41,6 @@ export default function DepartmentsPage() {
   const [modalOpen, setModalOpen] = useState(false);
 
   const loadDepartments = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       setDepartments(await apiRequest<Department[]>("admin/department-directory"));
     } catch (cause) {
