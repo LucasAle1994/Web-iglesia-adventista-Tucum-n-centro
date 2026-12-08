@@ -11,6 +11,10 @@ on:
     branches:
       - develop
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -33,11 +37,21 @@ jobs:
           node-version: 24.22.3
 
       - name: Install frontend dependencies
-        run: npm install --no-audit --no-fund
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
         working-directory: frontend
 
       - name: Install backend dependencies
-        run: npm install --no-audit --no-fund
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
         working-directory: backend
 
       - name: Commit generated lockfiles on branch pushes
@@ -48,6 +62,8 @@ jobs:
           git add frontend/package-lock.json backend/package-lock.json
           if ! git diff --cached --quiet; then
             git commit -m "chore: add npm lockfiles"
+            git fetch origin "${{ github.ref_name }}"
+            git rebase FETCH_HEAD
             git push origin "HEAD:${{ github.ref_name }}"
           fi
 
