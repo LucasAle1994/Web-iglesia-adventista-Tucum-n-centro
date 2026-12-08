@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthorizationModule } from './authorization/authorization.module';
 import { AuthModule } from './auth/auth.module';
 import { environmentValidationSchema } from './config/environment-validation.schema';
 import { HealthModule } from './health/health.module';
@@ -29,6 +30,7 @@ import { HealthModule } from './health/health.module';
       }),
     }),
     AuthModule,
+    AuthorizationModule,
     HealthModule,
   ],
 })
