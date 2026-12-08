@@ -40,6 +40,7 @@ export class CalendarReminderScheduler implements OnModuleInit, OnModuleDestroy 
           .andWhere('reminder.scheduledAt <= :now', { now })
           .andWhere('event.status = :eventStatus', { eventStatus: CalendarEventStatus.SCHEDULED })
           .andWhere('event.archivedAt IS NULL')
+          .andWhere('reminder.scheduledAt < event.startsAt')
           .orderBy('reminder.scheduledAt', 'ASC')
           .take(100)
           .setLock('pessimistic_write')
@@ -55,7 +56,7 @@ export class CalendarReminderScheduler implements OnModuleInit, OnModuleDestroy 
             event: reminder.event,
             reminder,
             title: 'Recordatorio de calendario',
-            message: `El evento "${reminder.event.title}" está próximo. Comienza ${reminder.event.startsAt.toLocaleString('es-AR')}.`,
+            message: `El evento "${reminder.event.title}" está próximo.`,
             readAt: null,
           });
           await notifications.save(notification);
