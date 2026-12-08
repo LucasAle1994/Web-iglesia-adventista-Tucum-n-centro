@@ -1,7 +1,6 @@
 import Link from "next/link";
 
 const modules = [
-  { title: "Departamentos", description: "Organización de áreas, responsables y equipos de trabajo.", status: "En preparación", icon: "▥" },
   { title: "Solicitudes de difusión", description: "Recepción, evaluación, asignación y seguimiento de pedidos.", status: "En preparación", icon: "↗" },
   { title: "Actividades", description: "Registro de eventos y actividades de cada departamento.", status: "En preparación", icon: "▦" },
   { title: "Calendario", description: "Fechas de actividades, producción, revisión y publicación.", status: "En preparación", icon: "▣" },
@@ -19,44 +18,40 @@ export default function AdminHomePage() {
         </div>
         <span className="dashboard-label">Plataforma interna</span>
       </div>
-
       <section className="dashboard-welcome" aria-labelledby="welcome-title">
         <div>
           <p className="dashboard-kicker">ORGANIZACIÓN Y COMUNICACIÓN</p>
           <h2 id="welcome-title">Bienvenido al panel institucional</h2>
-          <p>Desde aquí se centralizará el trabajo de Comunicaciones con los departamentos de la iglesia: actividades, solicitudes y contenidos.</p>
+          <p>Un espacio privado para organizar el trabajo de Comunicaciones, coordinar con los departamentos y llevar el seguimiento de cada tarea.</p>
         </div>
         <div className="welcome-mark" aria-hidden="true">IC</div>
       </section>
-
       <div className="dashboard-section-heading">
         <h2>Áreas de trabajo</h2>
         <p>Los módulos se habilitarán a medida que completemos cada etapa.</p>
       </div>
-
       <div className="module-grid">
+        <article className="module-card module-card-active">
+          <div className="module-card-top"><span className="module-icon" aria-hidden="true">▥</span><span className="module-status module-status-ready">Disponible</span></div>
+          <h3>Departamentos</h3>
+          <p>Directorio privado, responsables, contactos y notas internas para organizar la coordinación.</p>
+          <Link className="module-link" href="/admin/departamentos">Abrir departamentos <span aria-hidden="true">→</span></Link>
+        </article>
         {modules.map((module) => (
           <article className="module-card" key={module.title}>
-            <div className="module-card-top">
-              <span className="module-icon" aria-hidden="true">{module.icon}</span>
-              <span className="module-status">{module.status}</span>
-            </div>
+            <div className="module-card-top"><span className="module-icon" aria-hidden="true">{module.icon}</span><span className="module-status">{module.status}</span></div>
             <h3>{module.title}</h3>
             <p>{module.description}</p>
           </article>
         ))}
         <article className="module-card module-card-active">
-          <div className="module-card-top">
-            <span className="module-icon" aria-hidden="true">♙</span>
-            <span className="module-status module-status-ready">Disponible</span>
-          </div>
+          <div className="module-card-top"><span className="module-icon" aria-hidden="true">♙</span><span className="module-status module-status-ready">Disponible</span></div>
           <h3>Usuarios y permisos</h3>
-          <p>Administración de cuentas, roles y responsabilidades de acceso.</p>
+          <p>Administración de cuentas y accesos de quienes colaboran con Comunicaciones.</p>
           <Link className="module-link" href="/admin/usuarios">Ir a usuarios <span aria-hidden="true">→</span></Link>
         </article>
       </div>
-
-      <p className="dashboard-footnote">Esta vista no muestra indicadores operativos hasta que los módulos correspondientes estén implementados y conectados.</p>
+      <p className="dashboard-footnote">El panel es de uso interno. Los departamentos no ingresan ni administran información en esta plataforma.</p>
     </section>
   );
 }
