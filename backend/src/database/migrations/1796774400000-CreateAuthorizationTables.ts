@@ -233,6 +233,20 @@ export class CreateAuthorizationTables1796774400000 implements MigrationInterfac
         [roleCode, [...codes]],
       );
     }
+
+    // If the previous authentication setup already created exactly one user,
+    // preserve access by granting that sole account the initial system role.
+    await queryRunner.query(`
+      INSERT INTO "user_role_assignments" (
+        "id", "user_id", "role_id", "department_id", "granted_by_user_id", "granted_at"
+      )
+      SELECT gen_random_uuid(), existing_user."id", system_role."id", NULL, NULL, now()
+      FROM "users" existing_user
+      CROSS JOIN "roles" system_role
+      WHERE system_role."code" = 'system_admin'
+        AND (SELECT count(*) FROM "users") = 1
+        AND NOT EXISTS (SELECT 1 FROM "user_role_assignments")
+    `);
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {
