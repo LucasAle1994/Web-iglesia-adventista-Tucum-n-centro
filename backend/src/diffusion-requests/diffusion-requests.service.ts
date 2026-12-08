@@ -3,12 +3,16 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { User } from '../auth/entities/user.entity';
 import { AuthorizationService } from '../authorization/authorization.service';
 import { CreateDiffusionRequestDto } from './dto/create-diffusion-request.dto';
 import { DiffusionRequest } from './entities/diffusion-request.entity';
+import { DiffusionRequestAttachment } from './entities/diffusion-request-attachment.entity';
+import { CloudinaryStorageService } from '../storage/cloudinary-storage.service';
+import type { UploadedDiffusionFile } from './uploaded-diffusion-file.type';
 import { DiffusionRequestStatus } from './enums/diffusion-request-status.enum';
 import { DiffusionRequestsRepository } from './diffusion-requests.repository';
 
@@ -17,6 +21,7 @@ export class DiffusionRequestsService {
   constructor(
     private readonly repository: DiffusionRequestsRepository,
     private readonly authorization: AuthorizationService,
+    private readonly storage: CloudinaryStorageService,
   ) {}
 
   async list(actorId: string) {
@@ -140,6 +145,88 @@ export class DiffusionRequestsService {
     return this.toView(complete, actorId, canManageAll);
   }
 
+  async uploadAttachments(id: string, files: UploadedDiffusionFile[], actorId: string) {
+    if (files.length === 0) throw new BadRequestException('Seleccioná al menos un archivo.');
+    if (files.length > 10) throw new BadRequestException('Podés adjuntar hasta 10 archivos por solicitud.');
+
+    const request = await this.repository.findById(id);
+    if (!request) throw new NotFoundException('No se encontró la solicitud.');
+
+    const canManageAll = await this.canManageAll(actorId);
+    const canCreateForDepartment = await this.authorization.hasPermissions(
+      actorId,
+      ['diffusion_requests.create'],
+      request.department.id,
+    );
+    const canUpload =
+      canManageAll ||
+      request.createdBy.id === actorId ||
+      request.assignedTo?.id === actorId ||
+      canCreateForDepartment;
+    if (!canUpload) throw new ForbiddenException('No tenés permiso para adjuntar archivos a esta solicitud.');
+
+    const uploaded: Array<{
+      publicId: string;
+      secureUrl: string;
+      resourceType: 'image' | 'raw';
+      bytes: number;
+      file: UploadedDiffusionFile;
+    }> = [];
+
+    try {
+      for (const file of files) {
+        this.assertAllowedFile(file);
+        const stored = await this.storage.upload(file, request.id);
+        uploaded.push({ ...stored, file });
+      }
+
+      const entities = uploaded.map(({ publicId, secureUrl, resourceType, bytes, file }) =>
+        Object.assign(new DiffusionRequestAttachment(), {
+          id: randomUUID(),
+          request,
+          provider: 'cloudinary' as const,
+          publicId,
+          secureUrl,
+          resourceType,
+          originalName: file.originalname.replace(/[\\/]/g, '_').slice(0, 255),
+          mimeType: file.mimetype,
+          fileSize: bytes,
+        }),
+      );
+
+      const saved = await this.repository.saveAttachments(entities);
+      return saved.map((attachment) => this.attachmentView(attachment));
+    } catch (error) {
+      await Promise.allSettled(
+        uploaded.map((asset) => this.storage.delete(asset.publicId, asset.resourceType)),
+      );
+      throw error;
+    }
+  }
+
+  private assertAllowedFile(file: UploadedDiffusionFile): void {
+    const signatures: Record<string, (buffer: Buffer) => boolean> = {
+      'image/jpeg': (buffer) => buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff,
+      'image/png': (buffer) => buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+      'image/webp': (buffer) => buffer.length >= 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP',
+      'application/pdf': (buffer) => buffer.length >= 5 && buffer.toString('ascii', 0, 5) === '%PDF-',
+    };
+    const valid = signatures[file.mimetype]?.(file.buffer);
+    if (!valid) throw new BadRequestException('El contenido del archivo no coincide con su tipo permitido.');
+    if (file.size > 10 * 1024 * 1024) throw new BadRequestException('Cada archivo debe pesar como máximo 10 MB.');
+  }
+
+  private attachmentView(attachment: DiffusionRequestAttachment) {
+    return {
+      id: attachment.id,
+      originalName: attachment.originalName,
+      mimeType: attachment.mimeType,
+      fileSize: attachment.fileSize,
+      secureUrl: attachment.secureUrl,
+      createdAt: attachment.createdAt,
+    };
+  }
+
   async assign(id: string, userId: string, actorId: string) {
     await this.assertCanManage(actorId);
     await this.authorization.assertPermissions(actorId, ['diffusion_requests.assign']);
@@ -258,6 +345,7 @@ export class DiffusionRequestsService {
       assignedTo: request.assignedTo
         ? { id: request.assignedTo.id, displayName: request.assignedTo.displayName }
         : null,
+      attachments: (request.attachments ?? []).map((attachment) => this.attachmentView(attachment)),
       ...(canManageAll ? { communicationsNotes: request.communicationsNotes } : {}),
       createdAt: request.createdAt,
       updatedAt: request.updatedAt,
