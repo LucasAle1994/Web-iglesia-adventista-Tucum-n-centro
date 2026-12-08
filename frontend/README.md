@@ -27,3 +27,14 @@ Copiar `.env.example` a `.env.local`. La URL pública de la API se configura med
 - `src/lib/`: utilidades y cliente HTTP.
 
 La portada es una pantalla técnica temporal. No incluye contenido institucional pendiente de aprobación.
+
+## Acceso administrativo
+
+- Ruta de ingreso: `/ingresar`.
+- Gestión de cuentas y roles: `/admin/usuarios`.
+- La sesión utiliza cookies `httpOnly`; el navegador no lee ni almacena tokens.
+- El cliente HTTP envía credenciales y solicita la rotación de sesión cuando la API devuelve `401`.
+- La API debe permitir el origen exacto del frontend en `CORS_ORIGIN` (por defecto, `http://localhost:3001` en desarrollo).
+- Configurar `NEXT_PUBLIC_API_URL` en `.env.local`; por defecto apunta a `http://localhost:3000/api/v1`.
+
+La interfaz consume los endpoints de autenticación y administración implementados en NestJS. Las operaciones siguen sujetas a los permisos del backend; ocultar o mostrar controles en la interfaz no constituye una autorización.
