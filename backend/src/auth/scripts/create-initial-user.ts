@@ -1,9 +1,12 @@
 import { NestFactory } from '@nestjs/core';
+import { DataSource } from 'typeorm';
 import { randomUUID } from 'node:crypto';
 import { isEmail } from 'class-validator';
 import { AppModule } from '../../app.module';
+import { Role } from '../../authorization/entities/role.entity';
+import { UserRoleAssignment } from '../../authorization/entities/user-role-assignment.entity';
 import { PasswordHasher } from '../security/password-hasher.service';
-import { UsersRepository } from '../repositories/users.repository';
+import { User } from '../entities/user.entity';
 
 async function createInitialUser(): Promise<void> {
   const email = process.env.INITIAL_USER_EMAIL?.trim();
@@ -30,22 +33,58 @@ async function createInitialUser(): Promise<void> {
   });
 
   try {
-    const usersRepository = app.get(UsersRepository);
+    const dataSource = app.get(DataSource);
     const passwordHasher = app.get(PasswordHasher);
-
-    if ((await usersRepository.count()) > 0) {
-      throw new Error('Ya existe al menos un usuario. No se creó ninguna cuenta.');
-    }
-
     const passwordHash = await passwordHasher.hash(password);
-    await usersRepository.createInitialUser(
-      randomUUID(),
-      email,
-      displayName,
-      passwordHash,
-    );
 
-    process.stdout.write('Usuario inicial creado correctamente.\n');
+    await dataSource.transaction(async (manager) => {
+      await manager.query(
+        'SELECT pg_advisory_xact_lock(hashtext($1)::bigint)',
+        ['initial-system-admin-provisioning'],
+      );
+
+      const usersRepository = manager.getRepository(User);
+      if ((await usersRepository.count()) > 0) {
+        throw new Error('Ya existe al menos un usuario. No se creó ninguna cuenta.');
+      }
+
+      const rolesRepository = manager.getRepository(Role);
+      const systemAdminRole = await rolesRepository.findOne({
+        where: { code: 'system_admin' },
+      });
+
+      if (!systemAdminRole) {
+        throw new Error(
+          'No existe el rol system_admin. Aplicá primero todas las migraciones de la base de datos.',
+        );
+      }
+
+      const user = usersRepository.create({
+        id: randomUUID(),
+        email: email.toLowerCase(),
+        displayName,
+        passwordHash,
+        isActive: true,
+      });
+      await usersRepository.save(user);
+
+      const assignmentsRepository = manager.getRepository(UserRoleAssignment);
+      const assignment = assignmentsRepository.create({
+        id: randomUUID(),
+        user,
+        role: systemAdminRole,
+        department: null,
+        grantedBy: null,
+        grantedAt: new Date(),
+        expiresAt: null,
+        revokedAt: null,
+      });
+      await assignmentsRepository.save(assignment);
+    });
+
+    process.stdout.write(
+      'Usuario inicial creado y asignado como superadministrador.\\n',
+    );
   } finally {
     await app.close();
   }
@@ -53,6 +92,6 @@ async function createInitialUser(): Promise<void> {
 
 void createInitialUser().catch((error: unknown) => {
   const message = error instanceof Error ? error.message : 'Error desconocido.';
-  process.stderr.write(`No se pudo crear el usuario inicial: ${message}\n`);
+  process.stderr.write(`No se pudo crear el usuario inicial: ${message}\\n`);
   process.exitCode = 1;
 });
