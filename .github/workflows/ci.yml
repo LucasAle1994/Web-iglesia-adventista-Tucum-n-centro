@@ -99,6 +99,14 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/iglesia_comunicaciones_test
 
+      - name: Validate backend
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+        working-directory: backend
+
       - name: Smoke test API startup with temporary synchronize enabled
         run: |
           node dist/main > /tmp/iglesia-backend.log 2>&1 &
@@ -129,11 +137,3 @@ jobs:
           AUTH_REFRESH_TOKEN_SECRET: ci-refresh-secret-different-and-over-32-characters
           CORS_ORIGIN: http://localhost:3001
           SWAGGER_ENABLED: false
-
-      - name: Validate backend
-        run: |
-          npm run lint
-          npm run typecheck
-          npm test
-          npm run build
-        working-directory: backend
