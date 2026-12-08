@@ -1,7 +1,6 @@
 import Link from "next/link";
 
 const modules = [
-  { title: "Actividades", description: "Registro de eventos y actividades de cada departamento.", status: "En preparación", icon: "▦" },
   { title: "Calendario", description: "Fechas de actividades, producción, revisión y publicación.", status: "En preparación", icon: "▣" },
   { title: "Campañas y contenidos", description: "Planificación de campañas y gestión de piezas de comunicación.", status: "En preparación", icon: "▤" },
 ];
@@ -34,6 +33,12 @@ export default function AdminHomePage() {
           <h3>Departamentos</h3>
           <p>Directorio privado, responsables, contactos y notas internas para organizar la coordinación.</p>
           <Link className="module-link" href="/admin/departamentos">Abrir departamentos <span aria-hidden="true">→</span></Link>
+        </article>
+        <article className="module-card module-card-active">
+          <div className="module-card-top"><span className="module-icon" aria-hidden="true">▦</span><span className="module-status module-status-ready">Disponible</span></div>
+          <h3>Actividades</h3>
+          <p>Registro de eventos por departamento, fechas, estados y seguimiento.</p>
+          <Link className="module-link" href="/admin/actividades">Abrir actividades <span aria-hidden="true">→</span></Link>
         </article>
         {modules.map((module) => (
           <article className="module-card" key={module.title}>
