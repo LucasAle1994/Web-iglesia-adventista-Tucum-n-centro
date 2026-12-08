@@ -20,7 +20,8 @@
     "migration:run": "typeorm-ts-node-commonjs migration:run -d src/database/data-source.ts",
     "migration:revert": "typeorm-ts-node-commonjs migration:revert -d src/database/data-source.ts",
     "migration:generate": "typeorm-ts-node-commonjs migration:generate -d src/database/data-source.ts",
-    "user:create-initial": "npm run build && node dist/auth/scripts/create-initial-user.js"
+    "user:create-initial": "npm run build && node dist/auth/scripts/create-initial-user.js",
+    "schema:log": "typeorm-ts-node-commonjs schema:log -d src/database/data-source.ts"
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
