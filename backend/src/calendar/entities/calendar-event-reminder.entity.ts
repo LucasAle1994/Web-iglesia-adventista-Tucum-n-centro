@@ -24,11 +24,11 @@ export class CalendarEventReminder {
   id!: string;
 
   @ManyToOne(() => CalendarEvent, { nullable: false, onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'calendar_event_id' })
+  @JoinColumn({ name: 'calendar_event_id', foreignKeyConstraintName: 'FK_calendar_event_reminders_event' })
   event!: CalendarEvent;
 
   @ManyToOne(() => User, { nullable: false, onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'recipient_user_id' })
+  @JoinColumn({ name: 'recipient_user_id', foreignKeyConstraintName: 'FK_calendar_event_reminders_recipient' })
   recipient!: User;
 
   @Column({ name: 'scheduled_at', type: 'timestamptz' })
