@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryColumn,
@@ -9,6 +10,8 @@ import {
 import { User } from './user.entity';
 
 @Entity({ name: 'auth_sessions' })
+@Index('IDX_auth_sessions_user_id', ['user'])
+@Index('IDX_auth_sessions_expires_at', ['expiresAt'])
 export class AuthSession {
   @PrimaryColumn('uuid')
   id!: string;
