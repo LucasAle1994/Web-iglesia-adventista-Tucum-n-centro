@@ -1,7 +1,7 @@
 # Modelo propuesto de roles y permisos
 
-**Estado:** propuesta de arquitectura pendiente de aprobación.  
-**Alcance:** autorización del panel administrativo. No implementa entidades, endpoints ni cambios en la base de datos.
+**Estado:** base inicial implementada en la rama `feature/authorization-foundation`, pendiente de CI y revisión.  
+**Alcance:** estructura de autorización del panel administrativo. Los módulos de actividades, solicitudes, contenidos y calendario todavía no están implementados ni protegidos.
 
 ## 1. Objetivo
 
@@ -78,14 +78,14 @@ Los verbos se aplican junto con el alcance. Por ejemplo, `activities.update` no 
 |---|---:|---:|---:|---:|---:|
 | Administrar usuarios y roles | Sí | No | No | No | No |
 | Gestionar catálogo de departamentos | Sí | No | No | No | No |
-| Consultar departamentos | Todos | Todos | Todos | El propio | Según alcance |
+| Consultar departamentos | Todos | Todos | No | El propio | Según alcance |
 | Gestionar actividades | Todas | Todas | No | El propio | No |
 | Crear solicitudes de difusión | Sí | Sí | Según asignación operativa | El propio | No |
 | Clasificar y asignar solicitudes | Sí | Sí | No, salvo futura delegación explícita | No | No |
 | Trabajar contenidos asignados | Sí | Sí | Sí | No | No |
 | Aprobar y publicar contenidos | Sí | Sí | No | No | No |
-| Gestionar calendario y campañas | Sí | Sí | Según asignación operativa | No | No |
-| Consultar informes | Todos | Operativos | Según asignación | Del propio depto. | Según alcance |
+| Consultar calendario y campañas | Sí | Sí | Solo lectura | No | Solo lectura según alcance |
+| Consultar informes | Todos | Operativos | No | Del propio depto. | No |
 
 Esta matriz es funcional, no una autorización para que el superadministrador publique o consulte datos sensibles sin una capacidad específica. La tabla final de permisos se traducirá a claves atómicas antes de implementar.
 
@@ -156,9 +156,11 @@ Flujo de una petición protegida:
 
 1. `JwtAuthGuard` valida token y sesión, como ya hace actualmente.
 2. Un decorador como `@RequirePermissions('diffusion_requests.assign')` declara el permiso requerido por el endpoint.
-3. `PermissionsGuard` valida que el usuario tenga ese permiso en un alcance compatible.
-4. El servicio del recurso valida el acceso al registro concreto usando su departamento real.
-5. El repositorio aplica los filtros de alcance en las consultas; no se recuperan datos de todos los departamentos para filtrarlos después en el controlador.
+3. `PermissionsGuard` valida permisos globales declarados por el endpoint.
+4. Para recursos departamentales, el servicio del dominio llama a `AuthorizationService.assertPermissions` con el departamento real obtenido del registro en la base de datos.
+5. El repositorio aplica los filtros de alcance en las consultas; no se toma el departamento desde el navegador ni se recuperan datos de todos los departamentos para filtrarlos después.
+
+La base inicial ya incluye `AuthorizationModule`, `AuthorizationRepository`, `AuthorizationService`, `@RequirePermissions` y `PermissionsGuard`. El guard global no sustituye las comprobaciones de departamento del servicio del dominio. Las comprobaciones de asignación individual de solicitudes o contenidos también deberán realizarse en sus respectivos servicios cuando esos módulos existan.
 
 Los controladores solo declaran guardias y delegan. La evaluación de permisos vive en el módulo de autorización; las reglas de pertenencia a un departamento y las consultas permanecen en los servicios y repositorios del dominio correspondiente.
 
@@ -179,7 +181,7 @@ No deben quedar accesibles por permisos generales como `reports.read`, `departme
 
 El comando actual de creación del primer usuario deberá evolucionar de forma controlada para evitar que exista una cuenta autenticada sin capacidad administrativa inicial.
 
-La propuesta es que un comando interno, no expuesto por HTTP, cree el primer usuario y le asigne `system_admin` dentro de una operación transaccional, únicamente cuando se cumplan las condiciones de instalación inicial. No habrá registro público ni posibilidad de que un usuario se otorgue roles a sí mismo.
+El comando interno `user:create-initial`, no expuesto por HTTP, crea el primer usuario y le asigna `system_admin` dentro de una misma transacción, únicamente cuando la tabla de usuarios está vacía. La migración también asigna ese rol si encuentra exactamente un usuario previo sin asignaciones, para conservar el acceso de la instalación inicial. No habrá registro público ni posibilidad de que un usuario se otorgue roles a sí mismo.
 
 Los cambios de roles y asignaciones deberán quedar auditados: actor, usuario afectado, rol, alcance, fecha y acción (otorgamiento o revocación).
 
@@ -195,11 +197,13 @@ Los cambios de roles y asignaciones deberán quedar auditados: actor, usuario af
 
 No se debe habilitar el panel administrativo hasta que existan asignaciones válidas y las rutas estén protegidas.
 
-## 11. Decisiones pendientes antes del código
+## 11. Criterios adoptados para la primera implementación
 
-- Confirmar los nombres oficiales y códigos de los 25 departamentos.
-- Confirmar si cada departamento puede tener más de un responsable activo. La propuesta permite varios para evitar bloquear reemplazos o equipos compartidos.
-- Confirmar si el colaborador de Comunicaciones podrá aprobar/publicar o si esas acciones quedarán exclusivamente en el administrador.
-- Definir qué datos verá un usuario con rol de consulta global y cuáles se restringirán por privacidad.
+- Se permiten varios responsables activos en un mismo departamento. La base no limita el número de responsables.
+- El colaborador de Comunicaciones no recibe `content.approve` ni `content.publish`.
+- El rol Consulta solo tiene lectura de información operativa no sensible. El alcance global o departamental se controla desde el backend.
+- No se cargan nombres ni códigos de los 25 departamentos hasta recibir el catálogo institucional validado.
+- Los permisos sensibles no forman parte del catálogo inicial. El rol `system_admin` no obtiene acceso implícito a futuros permisos sensibles.
+- La comprobación de que una solicitud o contenido esté asignado al colaborador se implementará en el servicio del dominio correspondiente. El guard de permisos, por sí solo, no valida la asignación individual.
 
-Hasta resolver estas decisiones, este documento es una base de diseño y no una matriz aprobada para producción.
+Estos criterios son la base de trabajo inicial; no habilitan por sí mismos las rutas de los módulos de negocio ni constituyen una autorización para exponer información sensible.
