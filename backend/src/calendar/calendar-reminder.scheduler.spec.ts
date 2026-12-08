@@ -24,6 +24,8 @@ describe('CalendarReminderScheduler', () => {
       status: 'scheduled',
       cancelledAt: null,
       sentAt: null,
+      createdAt: new Date('2027-04-09T12:00:00.000Z'),
+      updatedAt: new Date('2027-04-09T12:00:00.000Z'),
     };
     queryBuilder = {
       innerJoinAndSelect: vi.fn().mockReturnThis(),
