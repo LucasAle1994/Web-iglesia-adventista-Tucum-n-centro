@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -136,9 +135,13 @@ export class CalendarService {
   }
 
   async listMyReminders(actorId: string) {
-    await this.authorization.assertPermissions(actorId, ['calendar.read']);
     const reminders = await this.repository.listUserReminders(actorId);
-    const visible = [];
+    const visible: {
+      id: string;
+      event: { id: string; title: string; startsAt: Date };
+      scheduledAt: Date;
+      status: 'scheduled' | 'cancelled';
+    }[] = [];
     for (const reminder of reminders) {
       if (await this.canReadEvent(reminder.event, actorId)) {
         visible.push({
