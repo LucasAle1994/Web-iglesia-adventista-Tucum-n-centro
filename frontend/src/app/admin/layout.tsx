@@ -42,14 +42,20 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
-        <Link className="admin-brand" href="/admin/usuarios">
+        <Link className="admin-brand" href="/admin" aria-label="Ir al inicio del panel">
           <span className="brand-mark brand-mark-small">IC</span>
           <span><strong>Comunicaciones</strong><small>Panel institucional</small></span>
         </Link>
-        <div className="sidebar-section-label">GESTIÓN</div>
+        <div className="sidebar-section-label">GENERAL</div>
         <nav className="sidebar-nav" aria-label="Navegación principal">
+          <Link className={pathname === "/admin" ? "sidebar-link active" : "sidebar-link"} href="/admin">
+            <span aria-hidden="true">⌂</span> Inicio
+          </Link>
+        </nav>
+        <div className="sidebar-section-label">GESTIÓN</div>
+        <nav className="sidebar-nav" aria-label="Gestión">
           <Link className={pathname.startsWith("/admin/usuarios") ? "sidebar-link active" : "sidebar-link"} href="/admin/usuarios">
-            <span aria-hidden="true">▦</span> Usuarios
+            <span aria-hidden="true">♙</span> Usuarios
           </Link>
         </nav>
         <div className="sidebar-bottom">
@@ -64,7 +70,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       </aside>
       <div className="admin-main">
         <header className="admin-topbar">
-          <span>Administración</span>
+          <span>{pathname === "/admin" ? "Inicio" : "Administración"}</span>
           <span className="topbar-user">{user.displayName}</span>
         </header>
         <main className="admin-content">{children}</main>
