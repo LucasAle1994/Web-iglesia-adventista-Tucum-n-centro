@@ -139,6 +139,7 @@ export default function DiffusionRequestsPage() {
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true); setError(""); setNotice("");
+    let requestWasCreated = Boolean(pendingUploadRequestId);
     try {
       let createdRequestId = pendingUploadRequestId;
       if (!createdRequestId) {
@@ -164,6 +165,8 @@ export default function DiffusionRequestsPage() {
         }),
         });
         createdRequestId = created.id;
+        requestWasCreated = true;
+        setPendingUploadRequestId(created.id);
       }
 
       if (selectedFiles.length > 0) {
@@ -182,7 +185,7 @@ export default function DiffusionRequestsPage() {
       setNotice("La solicitud y sus adjuntos fueron enviados a Comunicaciones.");
       await loadRequests();
     } catch (cause) {
-      if (pendingUploadRequestId) {
+      if (requestWasCreated) {
         setError("La solicitud ya fue creada, pero no se pudieron cargar los adjuntos. Corregí el problema y volvé a intentar; no se duplicará la solicitud.");
       } else {
         setError(cause instanceof ApiError ? cause.message : "No se pudo enviar la solicitud.");
