@@ -15,6 +15,17 @@ interface DiffusionRequest {
   description: string;
   requestType: RequestType;
   desiredDate: string | null;
+  objective: string;
+  contactName: string;
+  contactPhone: string;
+  contactEmail: string;
+  eventDate: string;
+  eventTime: string | null;
+  location: string;
+  targetAudience: string;
+  openToPublic: boolean;
+  publicationText: string | null;
+  requiredInformation: string | null;
   status: RequestStatus;
   createdBy: { id: string; displayName: string };
   assignedTo: { id: string; displayName: string } | null;
@@ -23,8 +34,19 @@ interface DiffusionRequest {
   canAssign: boolean;
   canUpdateStatus: boolean;
 }
-type RequestForm = { departmentId: string; title: string; description: string; requestType: RequestType; desiredDate: string };
-const emptyForm: RequestForm = { departmentId: "", title: "", description: "", requestType: "social_media", desiredDate: "" };
+type RequestForm = {
+  departmentId: string; title: string; description: string; objective: string;
+  contactName: string; contactPhone: string; contactEmail: string;
+  eventDate: string; eventTime: string; location: string; targetAudience: string;
+  openToPublic: boolean; publicationText: string; requiredInformation: string;
+  requestType: RequestType; desiredDate: string;
+};
+const emptyForm: RequestForm = {
+  departmentId: "", title: "", description: "", objective: "",
+  contactName: "", contactPhone: "", contactEmail: "", eventDate: "", eventTime: "",
+  location: "", targetAudience: "", openToPublic: false, publicationText: "",
+  requiredInformation: "", requestType: "social_media", desiredDate: "",
+};
 
 const statusLabels: Record<RequestStatus, string> = {
   submitted: "Recibida",
@@ -121,6 +143,17 @@ export default function DiffusionRequestsPage() {
           departmentId: form.departmentId,
           title: form.title.trim(),
           description: form.description.trim(),
+          objective: form.objective.trim(),
+          contactName: form.contactName.trim(),
+          contactPhone: form.contactPhone.trim(),
+          contactEmail: form.contactEmail.trim(),
+          eventDate: form.eventDate,
+          eventTime: form.eventTime || undefined,
+          location: form.location.trim(),
+          targetAudience: form.targetAudience.trim(),
+          openToPublic: form.openToPublic,
+          publicationText: form.publicationText.trim() || undefined,
+          requiredInformation: form.requiredInformation.trim() || undefined,
           requestType: form.requestType,
           desiredDate: form.desiredDate || undefined,
         }),
@@ -257,10 +290,35 @@ export default function DiffusionRequestsPage() {
             <select id="request-department" required value={form.departmentId} onChange={(event) => setForm({ ...form, departmentId: event.target.value })}>
               {departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
             </select>
+            <h3>Datos del responsable</h3>
+            <div className="request-form-grid">
+              <div><label htmlFor="request-contact-name">Nombre del responsable</label><input id="request-contact-name" required maxLength={120} value={form.contactName} onChange={(event) => setForm({ ...form, contactName: event.target.value })} /></div>
+              <div><label htmlFor="request-contact-phone">Teléfono</label><input id="request-contact-phone" required maxLength={40} value={form.contactPhone} onChange={(event) => setForm({ ...form, contactPhone: event.target.value })} /></div>
+            </div>
+            <label htmlFor="request-contact-email">Correo electrónico</label>
+            <input id="request-contact-email" type="email" required maxLength={320} value={form.contactEmail} onChange={(event) => setForm({ ...form, contactEmail: event.target.value })} />
+            <h3>Información de la actividad</h3>
             <label htmlFor="request-title">Título del pedido</label>
             <input id="request-title" required minLength={4} maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="Ej. Anuncio del programa especial" />
             <label htmlFor="request-description">¿Qué necesitás comunicar?</label>
             <textarea id="request-description" required minLength={10} maxLength={5000} rows={4} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="Contanos el objetivo, los datos importantes y el público al que está dirigido." />
+            <label htmlFor="request-objective">Objetivo de la actividad</label>
+            <textarea id="request-objective" required minLength={5} maxLength={2000} rows={2} value={form.objective} onChange={(event) => setForm({ ...form, objective: event.target.value })} />
+            <div className="request-form-grid">
+              <div><label htmlFor="request-event-date">Fecha de la actividad</label><input id="request-event-date" type="date" required value={form.eventDate} onChange={(event) => setForm({ ...form, eventDate: event.target.value })} /></div>
+              <div><label htmlFor="request-event-time">Horario</label><input id="request-event-time" type="time" value={form.eventTime} onChange={(event) => setForm({ ...form, eventTime: event.target.value })} /></div>
+            </div>
+            <label htmlFor="request-location">Lugar</label>
+            <input id="request-location" required maxLength={240} value={form.location} onChange={(event) => setForm({ ...form, location: event.target.value })} />
+            <label htmlFor="request-audience">Público al que está dirigida</label>
+            <input id="request-audience" required maxLength={500} value={form.targetAudience} onChange={(event) => setForm({ ...form, targetAudience: event.target.value })} />
+            <label className="request-public-toggle"><input type="checkbox" checked={form.openToPublic} onChange={(event) => setForm({ ...form, openToPublic: event.target.checked })} /> ¿Está abierta a personas que no pertenecen a la iglesia?</label>
+            <h3>Material para difusión</h3>
+            <label htmlFor="request-publication-text">Texto que desean publicar</label>
+            <textarea id="request-publication-text" rows={3} maxLength={3000} value={form.publicationText} onChange={(event) => setForm({ ...form, publicationText: event.target.value })} />
+            <label htmlFor="request-required-info">Información que debe aparecer obligatoriamente</label>
+            <textarea id="request-required-info" rows={2} maxLength={2000} value={form.requiredInformation} onChange={(event) => setForm({ ...form, requiredInformation: event.target.value })} />
+            <p className="form-hint">Las fotografías, diseños y archivos podrán incorporarse en el siguiente paso. Los videos se coordinan directamente por WhatsApp.</p>
             <div className="request-form-grid">
               <div><label htmlFor="request-type">Tipo de trabajo</label><select id="request-type" value={form.requestType} onChange={(event) => setForm({ ...form, requestType: event.target.value as RequestType })}>
                 {Object.entries(typeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
