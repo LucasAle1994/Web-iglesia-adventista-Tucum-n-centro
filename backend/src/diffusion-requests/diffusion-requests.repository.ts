@@ -5,6 +5,7 @@ import { User } from '../auth/entities/user.entity';
 import { Department } from '../authorization/entities/department.entity';
 import { UserRoleAssignment } from '../authorization/entities/user-role-assignment.entity';
 import { DiffusionRequest } from './entities/diffusion-request.entity';
+import { DiffusionRequestAttachment } from './entities/diffusion-request-attachment.entity';
 
 @Injectable()
 export class DiffusionRequestsRepository {
@@ -17,11 +18,13 @@ export class DiffusionRequestsRepository {
     private readonly users: Repository<User>,
     @InjectRepository(UserRoleAssignment)
     private readonly assignments: Repository<UserRoleAssignment>,
+    @InjectRepository(DiffusionRequestAttachment)
+    private readonly attachments: Repository<DiffusionRequestAttachment>,
   ) {}
 
   list(): Promise<DiffusionRequest[]> {
     return this.requests.find({
-      relations: { department: true, createdBy: true, assignedTo: true },
+      relations: { department: true, createdBy: true, assignedTo: true, attachments: true },
       order: { createdAt: 'DESC' },
     });
   }
@@ -60,6 +63,10 @@ export class DiffusionRequestsRepository {
       .getMany();
 
     return [...new Map(assignments.map((assignment) => [assignment.user.id, assignment.user])).values()];
+  }
+
+  saveAttachments(items: DiffusionRequestAttachment[]): Promise<DiffusionRequestAttachment[]> {
+    return this.attachments.save(items);
   }
 
   save(request: DiffusionRequest): Promise<DiffusionRequest> {
