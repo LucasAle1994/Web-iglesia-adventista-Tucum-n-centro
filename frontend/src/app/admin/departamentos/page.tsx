@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { ApiError, apiRequest } from "@/lib/api-client";
 
@@ -40,7 +40,7 @@ export default function DepartmentsPage() {
   const [form, setForm] = useState<DepartmentForm>(emptyForm);
   const [modalOpen, setModalOpen] = useState(false);
 
-  const loadDepartments = useCallback(async () => {
+  async function loadDepartments() {
     try {
       setDepartments(await apiRequest<Department[]>("admin/department-directory"));
     } catch (cause) {
@@ -48,9 +48,18 @@ export default function DepartmentsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }
 
-  useEffect(() => { void loadDepartments(); }, [loadDepartments]);
+  useEffect(() => {
+    let active = true;
+    apiRequest<Department[]>("admin/department-directory")
+      .then((result) => { if (active) setDepartments(result); })
+      .catch((cause: unknown) => {
+        if (active) setError(cause instanceof ApiError ? cause.message : "No se pudieron cargar los departamentos.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   const filtered = useMemo(() => {
     const normalized = search.trim().toLocaleLowerCase();
