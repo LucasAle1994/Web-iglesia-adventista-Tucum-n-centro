@@ -59,7 +59,7 @@ export class CreateDiffusionRequestDto {
 
   @ApiPropertyOptional({ example: '18:30' })
   @IsOptional()
-  @Matches(/^([01]\\d|2[0-3]):[0-5]\\d$/)
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/)
   eventTime?: string;
 
   @ApiProperty({ example: 'Iglesia Tucumán Centro' })
