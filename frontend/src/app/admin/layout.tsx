@@ -1,9 +1,11 @@
 "use client";
 
-import { ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ApiUser, apiRequest, logout } from "@/lib/api-client";
+import { apiRequest, logout } from "@/lib/api-client";
+import type { ApiUser } from "@/lib/api-client";
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
