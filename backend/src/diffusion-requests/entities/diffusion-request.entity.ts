@@ -30,15 +30,15 @@ export class DiffusionRequest {
   id!: string;
 
   @ManyToOne(() => Department, { nullable: false, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'department_id' })
+  @JoinColumn({ name: 'department_id', foreignKeyConstraintName: 'FK_diffusion_requests_department' })
   department!: Department;
 
   @ManyToOne(() => User, { nullable: false, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'created_by_user_id' })
+  @JoinColumn({ name: 'created_by_user_id', foreignKeyConstraintName: 'FK_diffusion_requests_created_by' })
   createdBy!: User;
 
   @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
-  @JoinColumn({ name: 'assigned_to_user_id' })
+  @JoinColumn({ name: 'assigned_to_user_id', foreignKeyConstraintName: 'FK_diffusion_requests_assigned_to' })
   assignedTo!: User | null;
 
   @Column({ type: 'varchar', length: 160 })
