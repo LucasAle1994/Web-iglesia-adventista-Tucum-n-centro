@@ -57,7 +57,7 @@ npm run schema:log
 npm run start:dev
 ```
 
-La secuencia actual contiene siete migraciones: autenticación, autorización y roles, auditoría de usuarios, ampliación del directorio de departamentos, catálogo oficial de departamentos, solicitudes de difusión y esquema completo de actividades/calendario/adjuntos/historial. No ejecutar migraciones hasta que la base y las variables estén verificadas. TypeORM no crea la propia base de datos, solo sus tablas y objetos internos.
+La secuencia actual contiene ocho migraciones: autenticación, autorización y roles, auditoría de usuarios, ampliación del directorio de departamentos, catálogo oficial de departamentos, solicitudes de difusión esquema completo de actividades/calendario/adjuntos/historial y los índices de consulta de permisos por rol. No ejecutar migraciones hasta que la base y las variables estén verificadas. TypeORM no crea la propia base de datos, solo sus tablas y objetos internos.
 
 La comprobación de salud está disponible en `GET /api/v1/health`. Swagger se sirve en `/api/docs` cuando está habilitado.
 
