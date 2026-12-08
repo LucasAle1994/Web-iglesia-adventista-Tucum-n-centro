@@ -14,6 +14,7 @@ describe('DiffusionRequestsService', () => {
     listAssignableUsers: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
     saveAttachments: ReturnType<typeof vi.fn>;
+    saveUpdate: ReturnType<typeof vi.fn>;
   };
   let authorization: {
     hasPermissions: ReturnType<typeof vi.fn>;
@@ -31,6 +32,7 @@ describe('DiffusionRequestsService', () => {
       listAssignableUsers: vi.fn(),
       save: vi.fn(async (request) => request),
       saveAttachments: vi.fn(async (items) => items),
+      saveUpdate: vi.fn(async (update) => ({ ...update, createdAt: new Date() })),
     };
     authorization = {
       hasPermissions: vi.fn().mockResolvedValue(false),
@@ -116,6 +118,34 @@ describe('DiffusionRequestsService', () => {
       'worker-1',
       ['diffusion_requests.update_status'],
     );
+  });
+
+
+  it('records a status transition in the request history', async () => {
+    const request = {
+      id: 'request-history-1',
+      department: { id: 'department-1', name: 'Música' },
+      createdBy: { id: 'manager-1', displayName: 'Responsable' },
+      assignedTo: { id: 'worker-1', displayName: 'Colaborador' },
+      title: 'Pieza para redes',
+      description: 'Descripción',
+      requestType: 'social_media',
+      desiredDate: null,
+      status: DiffusionRequestStatus.REVIEWING,
+      communicationsNotes: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    repository.findById.mockResolvedValue(request);
+    repository.save.mockImplementation(async (value) => value);
+
+    await service.updateStatus(request.id, DiffusionRequestStatus.IN_PROGRESS, 'worker-1');
+
+    expect(repository.saveUpdate).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'status_changed',
+      previousStatus: DiffusionRequestStatus.REVIEWING,
+      newStatus: DiffusionRequestStatus.IN_PROGRESS,
+    }));
   });
 
   it('rejects invalid status transitions', async () => {
