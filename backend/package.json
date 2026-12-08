@@ -2,7 +2,9 @@
   "name": "iglesia-comunicaciones-backend",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
@@ -12,9 +14,9 @@
     "start:prod": "node dist/main",
     "lint": "eslint \"{src,test}/**/*.ts\"",
     "typecheck": "tsc --noEmit",
-    "test": "jest",
-    "test:watch": "jest --watch",
-    "test:cov": "jest --coverage",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:cov": "vitest run --coverage",
     "migration:run": "typeorm-ts-node-commonjs migration:run -d src/database/data-source.ts",
     "migration:revert": "typeorm-ts-node-commonjs migration:revert -d src/database/data-source.ts",
     "migration:generate": "typeorm-ts-node-commonjs migration:generate -d src/database/data-source.ts"
@@ -41,16 +43,12 @@
     "@nestjs/schematics": "12.0.17",
     "@nestjs/testing": "12.6.3",
     "@types/express": "5.0.3",
-    "@types/jest": "30.0.0",
     "@types/node": "24.10.1",
-    "@types/supertest": "6.0.3",
     "eslint": "10.16.0",
-    "prettier": "3.10.2",
-    "supertest": "7.1.4",
-    "ts-jest": "29.4.5",
-    "ts-node": "10.9.2",
-    "tsconfig-paths": "4.2.0",
-    "typescript": "5.9.3",
-    "typescript-eslint": "8.74.0"
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2",
+    "@vitest/coverage-v8": "5.1.2",
+    "vite": "6.4.1"
   }
 }
