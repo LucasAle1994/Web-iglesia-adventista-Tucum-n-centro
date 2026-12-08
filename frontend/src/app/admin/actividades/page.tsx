@@ -179,11 +179,11 @@ export default function ActivitiesPage() {
     try {
       const payload = {
         title: form.title.trim(),
-        description: form.description.trim() || undefined,
-        category: form.category.trim() || undefined,
+        description: form.description.trim(),
+        category: form.category.trim(),
         startAt: toIso(form.startAt),
         endAt: form.endAt ? toIso(form.endAt) : null,
-        location: form.location.trim() || undefined,
+        location: form.location.trim(),
         visibility: form.visibility,
         ...(editing ? { status: form.status } : { departmentId: form.departmentId }),
       };
