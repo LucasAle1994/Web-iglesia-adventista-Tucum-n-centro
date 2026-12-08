@@ -83,7 +83,7 @@ async function createInitialUser(): Promise<void> {
     });
 
     process.stdout.write(
-      'Usuario inicial creado y asignado como superadministrador.\\n',
+      'Usuario inicial creado y asignado como superadministrador.\n',
     );
   } finally {
     await app.close();
@@ -92,6 +92,6 @@ async function createInitialUser(): Promise<void> {
 
 void createInitialUser().catch((error: unknown) => {
   const message = error instanceof Error ? error.message : 'Error desconocido.';
-  process.stderr.write(`No se pudo crear el usuario inicial: ${message}\\n`);
+  process.stderr.write(`No se pudo crear el usuario inicial: ${message}\n`);
   process.exitCode = 1;
 });
