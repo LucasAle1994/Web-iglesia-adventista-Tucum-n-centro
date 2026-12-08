@@ -155,6 +155,34 @@ export class CalendarService {
     return visible;
   }
 
+  async listMyNotifications(actorId: string) {
+    const notifications = await this.repository.listUserNotifications(actorId);
+    return notifications.map((notification) => ({
+      id: notification.id,
+      title: notification.title,
+      message: notification.message,
+      readAt: notification.readAt,
+      createdAt: notification.createdAt,
+      event: {
+        id: notification.event.id,
+        title: notification.event.title,
+        startsAt: notification.event.startsAt,
+      },
+    }));
+  }
+
+  async markNotificationRead(id: string, actorId: string) {
+    const notification = await this.repository.findNotification(id);
+    if (!notification || notification.recipient.id !== actorId) {
+      throw new NotFoundException('No se encontró la notificación.');
+    }
+    if (!notification.readAt) {
+      notification.readAt = new Date();
+      await this.repository.saveNotification(notification);
+    }
+    return { id: notification.id, read: true };
+  }
+
   async createMyReminder(eventId: string, dto: CreateCalendarReminderDto, actorId: string) {
     const event = await this.repository.findEvent(eventId);
     if (!event || !(await this.canReadEvent(event, actorId))) {
@@ -241,9 +269,9 @@ export class CalendarService {
       category: event.category,
       status: event.status,
       source: event.activity
-        ? { type: 'activity', id: event.activity.id, title: event.activity.title }
+        ? { type: 'activity', id: event.activity.id, title: event.activity.title, department: { id: event.activity.department.id, name: event.activity.department.name } }
         : event.diffusionRequest
-          ? { type: 'diffusion_request', id: event.diffusionRequest.id, title: event.diffusionRequest.title }
+          ? { type: 'diffusion_request', id: event.diffusionRequest.id, title: event.diffusionRequest.title, department: { id: event.diffusionRequest.department.id, name: event.diffusionRequest.department.name } }
           : null,
       createdBy: { id: event.createdBy.id, displayName: event.createdBy.displayName },
       createdAt: event.createdAt,
