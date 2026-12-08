@@ -38,7 +38,7 @@ export class ActivitiesService {
       }
     }
 
-    return visible.map((activity) => this.toView(activity));
+    return Promise.all(visible.map((activity) => this.toView(activity, actorId)));
   }
 
   async getOne(id: string, actorId: string) {
@@ -54,7 +54,7 @@ export class ActivitiesService {
       ));
 
     if (!allowed) throw new NotFoundException('No se encontró la actividad.');
-    return this.toView(activity);
+    return this.toView(activity, actorId);
   }
 
   async create(dto: CreateActivityDto, actorId: string) {
@@ -95,7 +95,7 @@ export class ActivitiesService {
     const saved = await this.repository.save(activity);
     const complete = await this.repository.findById(saved.id);
     if (!complete) throw new NotFoundException('No se pudo recuperar la actividad creada.');
-    return this.toView(complete);
+    return this.toView(complete, actorId);
   }
 
   async update(id: string, dto: UpdateActivityDto, actorId: string) {
@@ -116,8 +116,12 @@ export class ActivitiesService {
     this.assertDateRange(nextStart, nextEnd);
 
     if (dto.responsibleUserId !== undefined) {
-      const responsible = await this.repository.findActiveUser(dto.responsibleUserId);
-      if (!responsible) throw new NotFoundException('No se encontró un responsable activo.');
+      const responsible = dto.responsibleUserId
+        ? await this.repository.findActiveUser(dto.responsibleUserId)
+        : null;
+      if (dto.responsibleUserId && !responsible) {
+        throw new NotFoundException('No se encontró un responsable activo.');
+      }
       activity.responsible = responsible;
     }
 
@@ -137,7 +141,7 @@ export class ActivitiesService {
     const saved = await this.repository.save(activity);
     const complete = await this.repository.findById(saved.id);
     if (!complete) throw new NotFoundException('No se pudo recuperar la actividad actualizada.');
-    return this.toView(complete);
+    return this.toView(complete, actorId);
   }
 
   async archive(id: string, actorId: string) {
@@ -184,7 +188,13 @@ export class ActivitiesService {
     }
   }
 
-  private toView(activity: Activity) {
+  private async toView(activity: Activity, actorId: string) {
+    const canReadInternalNotes = await this.authorization.hasPermissions(
+      actorId,
+      ['activities.update'],
+      activity.department.id,
+    );
+
     return {
       id: activity.id,
       department: { id: activity.department.id, name: activity.department.name },
@@ -200,6 +210,7 @@ export class ActivitiesService {
       location: activity.location,
       visibility: activity.visibility,
       status: activity.status,
+      ...(canReadInternalNotes ? { internalNotes: activity.internalNotes } : {}),
       createdAt: activity.createdAt,
       updatedAt: activity.updatedAt,
     };
