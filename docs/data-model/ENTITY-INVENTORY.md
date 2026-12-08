@@ -71,8 +71,8 @@ Decisiones:
 
 | Entidad | Tabla propuesta | Campos/relaciones principales |
 |---|---|---|
-| `CalendarEvent` | `calendar_events` | UUID, título, descripción, inicio/fin, todo el día, ubicación, categoría, creador, visibilidad, timestamps; vínculo opcional a actividad, campaña, solicitud o contenido. |
-| `CalendarEventReminder` | `calendar_event_reminders` | UUID, evento, usuario destinatario, momento programado, canal interno, estado de entrega y timestamps. |
+| `CalendarEvent` | `calendar_events` | UUID, título, descripción, inicio/fin, todo el día, ubicación, categoría, creador, estado y timestamps; vínculo opcional a una actividad o solicitud de difusión. |
+| `CalendarEventReminder` | `calendar_event_reminders` | UUID, evento, usuario destinatario, momento programado, estado programado/cancelado y timestamps. |
 
 Relaciones:
 - Un evento puede tener varios recordatorios.
@@ -191,7 +191,7 @@ El diagrama es conceptual; no sustituye las FK, restricciones ni cardinalidades 
 ## 5. Orden previsto de implementación
 
 1. **Actividades:** entidad, reglas de pertenencia departamental y API backend implementadas; pendiente integrar la interfaz administrativa.
-2. **Calendario:** eventos y recordatorios, reutilizando actividades y solicitudes sin confundir sus ciclos de vida.
+2. **Calendario:** entidad y API backend implementadas en el avance actual; queda pendiente la interfaz administrativa y, en una etapa posterior, el proceso automático que dispare los recordatorios. Los eventos pueden reutilizar actividades y solicitudes sin confundir sus ciclos de vida.
 3. **Campañas:** campañas y relación con departamentos.
 4. **Contenidos:** contenidos, archivos, aprobaciones y publicaciones.
 5. **Sitio público:** páginas, secciones y configuración pública.

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { CalendarModule } from './calendar/calendar.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ActivitiesModule } from './activities/activities.module';
 import { AuthorizationModule } from './authorization/authorization.module';
@@ -36,6 +37,7 @@ import { UserManagementModule } from './users/user-management.module';
     AuthModule,
     AuthorizationModule,
     ActivitiesModule,
+    CalendarModule,
     DepartmentsModule,
     DiffusionRequestsModule,
     HealthModule,
