@@ -33,6 +33,7 @@ async function bootstrap(): Promise<void> {
       .setTitle('API de la plataforma institucional')
       .setDescription('Documentación de los endpoints disponibles.')
       .setVersion('1.0.0')
+      .addCookieAuth('access_token')
       .build();
 
     const document = SwaggerModule.createDocument(app, swaggerConfig);

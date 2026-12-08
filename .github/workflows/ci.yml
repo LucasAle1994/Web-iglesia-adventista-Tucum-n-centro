@@ -114,6 +114,10 @@ jobs:
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           for attempt in {1..30}; do
             if curl --fail --silent http://127.0.0.1:3000/api/v1/health; then
+              curl --fail --silent http://127.0.0.1:3000/api/docs-json > /tmp/iglesia-swagger.json
+              grep -q 'access_token' /tmp/iglesia-swagger.json
+              grep -q 'CreateDiffusionRequestDto' /tmp/iglesia-swagger.json
+              echo "Swagger document generated with cookie auth and diffusion DTO schemas."
               echo "API started and health endpoint responded."
               FORCE_COLOR=0 NO_COLOR=1 npm run schema:log --silent > /tmp/iglesia-schema-after-start.log 2>&1
               if grep -Eiq '(CREATE[[:space:]]+TABLE|ALTER[[:space:]]+TABLE|DROP[[:space:]]+TABLE|CREATE[[:space:]]+(UNIQUE[[:space:]]+)?INDEX|DROP[[:space:]]+INDEX|ADD[[:space:]]+CONSTRAINT|DROP[[:space:]]+CONSTRAINT|RENAME[[:space:]]+TO|TRUNCATE[[:space:]]+TABLE)' /tmp/iglesia-schema-after-start.log; then
@@ -136,4 +140,4 @@ jobs:
           AUTH_ACCESS_TOKEN_SECRET: ci-access-secret-with-at-least-32-characters
           AUTH_REFRESH_TOKEN_SECRET: ci-refresh-secret-different-and-over-32-characters
           CORS_ORIGIN: http://localhost:3001
-          SWAGGER_ENABLED: false
+          SWAGGER_ENABLED: true

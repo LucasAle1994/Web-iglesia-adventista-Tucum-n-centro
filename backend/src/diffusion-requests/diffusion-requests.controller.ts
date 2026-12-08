@@ -12,6 +12,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import {
+  ApiBody,
   ApiConsumes,
   ApiCookieAuth,
   ApiCreatedResponse,
@@ -68,6 +69,15 @@ export class DiffusionRequestsController {
 
   @Post(':requestId/attachments')
   @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['files'],
+      properties: {
+        files: { type: 'array', items: { type: 'string', format: 'binary' }, description: 'Hasta 10 imágenes JPG, PNG, WebP o archivos PDF; máximo 10 MB por archivo.' },
+      },
+    },
+  })
   @ApiOperation({ summary: 'Adjunta imágenes y documentos PDF a una solicitud' })
   @UseInterceptors(
     FilesInterceptor('files', 10, {
