@@ -65,15 +65,15 @@ export class CalendarEvent {
   status!: CalendarEventStatus;
 
   @ManyToOne(() => User, { nullable: false, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'created_by_user_id' })
+  @JoinColumn({ name: 'created_by_user_id', foreignKeyConstraintName: 'FK_calendar_events_created_by' })
   createdBy!: User;
 
   @ManyToOne(() => Activity, { nullable: true, onDelete: 'SET NULL' })
-  @JoinColumn({ name: 'activity_id' })
+  @JoinColumn({ name: 'activity_id', foreignKeyConstraintName: 'FK_calendar_events_activity' })
   activity!: Activity | null;
 
   @ManyToOne(() => DiffusionRequest, { nullable: true, onDelete: 'SET NULL' })
-  @JoinColumn({ name: 'diffusion_request_id' })
+  @JoinColumn({ name: 'diffusion_request_id', foreignKeyConstraintName: 'FK_calendar_events_diffusion_request' })
   diffusionRequest!: DiffusionRequest | null;
 
   @Column({ name: 'archived_at', type: 'timestamptz', nullable: true })
