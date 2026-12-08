@@ -16,14 +16,16 @@ export class ApiError extends Error {
 }
 
 async function send(path: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  headers.set("Accept", "application/json");
+  if (init.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
   return fetch(`${API_BASE_URL}/${path.replace(/^\/+/, "")}`, {
     ...init,
     credentials: "include",
-    headers: {
-      Accept: "application/json",
-      ...(init.body ? { "Content-Type": "application/json" } : {}),
-      ...init.headers,
-    },
+    headers,
     cache: "no-store",
   });
 }
