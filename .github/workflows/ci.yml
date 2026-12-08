@@ -88,9 +88,9 @@ jobs:
       - name: Validate PostgreSQL migrations and schema parity
         run: |
           npm run migration:run
-          schema_output="$(npm run schema:log --silent 2>&1)"
-          printf '%s\\n' "$schema_output"
-          if printf '%s\\n' "$schema_output" | grep -Eiq '(CREATE TABLE|ALTER TABLE|DROP TABLE|CREATE INDEX|DROP INDEX|ADD CONSTRAINT|DROP CONSTRAINT|RENAME TO|TRUNCATE TABLE)'; then
+          schema_output="$(FORCE_COLOR=0 NO_COLOR=1 npm run schema:log --silent 2>&1)"
+          printf '%s\n' "$schema_output"
+          if printf '%s\n' "$schema_output" | grep -Eiq '(CREATE[[:space:]]+TABLE|ALTER[[:space:]]+TABLE|DROP[[:space:]]+TABLE|CREATE[[:space:]]+(UNIQUE[[:space:]]+)?INDEX|DROP[[:space:]]+INDEX|ADD[[:space:]]+CONSTRAINT|DROP[[:space:]]+CONSTRAINT|RENAME[[:space:]]+TO|TRUNCATE[[:space:]]+TABLE)'; then
             echo "Entity metadata differs from the migrated PostgreSQL schema."
             exit 1
           fi
@@ -115,8 +115,8 @@ jobs:
           for attempt in {1..30}; do
             if curl --fail --silent http://127.0.0.1:3000/api/v1/health; then
               echo "API started and health endpoint responded."
-              npm run schema:log --silent > /tmp/iglesia-schema-after-start.log 2>&1
-              if grep -Eiq '(CREATE TABLE|ALTER TABLE|DROP TABLE|CREATE INDEX|DROP INDEX|ADD CONSTRAINT|DROP CONSTRAINT|RENAME TO|TRUNCATE TABLE)' /tmp/iglesia-schema-after-start.log; then
+              FORCE_COLOR=0 NO_COLOR=1 npm run schema:log --silent > /tmp/iglesia-schema-after-start.log 2>&1
+              if grep -Eiq '(CREATE[[:space:]]+TABLE|ALTER[[:space:]]+TABLE|DROP[[:space:]]+TABLE|CREATE[[:space:]]+(UNIQUE[[:space:]]+)?INDEX|DROP[[:space:]]+INDEX|ADD[[:space:]]+CONSTRAINT|DROP[[:space:]]+CONSTRAINT|RENAME[[:space:]]+TO|TRUNCATE[[:space:]]+TABLE)' /tmp/iglesia-schema-after-start.log; then
                 cat /tmp/iglesia-schema-after-start.log
                 echo "synchronize changed the migrated schema unexpectedly."
                 exit 1
