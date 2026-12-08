@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { User } from '../auth/entities/user.entity';
 import { Department } from '../authorization/entities/department.entity';
 import { UserRoleAssignment } from '../authorization/entities/user-role-assignment.entity';
@@ -23,6 +23,7 @@ export class DiffusionRequestsRepository {
     private readonly attachments: Repository<DiffusionRequestAttachment>,
     @InjectRepository(DiffusionRequestUpdate)
     private readonly updates: Repository<DiffusionRequestUpdate>,
+    private readonly dataSource: DataSource,
   ) {}
 
   list(): Promise<DiffusionRequest[]> {
@@ -78,5 +79,19 @@ export class DiffusionRequestsRepository {
 
   save(request: DiffusionRequest): Promise<DiffusionRequest> {
     return this.requests.save(request);
+  }
+
+  saveRequestAndUpdate(
+    request: DiffusionRequest,
+    update: DiffusionRequestUpdate,
+  ): Promise<DiffusionRequest> {
+    return this.dataSource.transaction(async (manager) => {
+      const savedRequest = await manager.getRepository(DiffusionRequest).save(request);
+      await manager.getRepository(DiffusionRequestUpdate).save({
+        ...update,
+        request: savedRequest,
+      });
+      return savedRequest;
+    });
   }
 }
