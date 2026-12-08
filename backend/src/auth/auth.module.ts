@@ -23,6 +23,6 @@ import { PasswordHasher } from './security/password-hasher.service';
     PasswordHasher,
     JwtAuthGuard,
   ],
-  exports: [JwtAuthGuard],
+  exports: [JwtAuthGuard, UsersRepository, PasswordHasher],
 })
 export class AuthModule {}
