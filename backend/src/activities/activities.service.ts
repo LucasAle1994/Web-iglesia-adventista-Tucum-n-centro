@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -11,6 +10,7 @@ import { CreateActivityDto } from './dto/create-activity.dto';
 import { UpdateActivityDto } from './dto/update-activity.dto';
 import { Activity } from './entities/activity.entity';
 import { ActivityStatus } from './enums/activity-status.enum';
+import { ActivityVisibility } from './enums/activity-visibility.enum';
 import { ActivitiesRepository } from './repositories/activities.repository';
 
 @Injectable()
@@ -45,12 +45,13 @@ export class ActivitiesService {
     const activity = await this.repository.findById(id);
     if (!activity) throw new NotFoundException('No se encontró la actividad.');
 
-    const allowed = await this.authorization.hasPermissions(actorId, ['activities.read']) ||
-      await this.authorization.hasPermissions(
+    const allowed =
+      (await this.authorization.hasPermissions(actorId, ['activities.read'])) ||
+      (await this.authorization.hasPermissions(
         actorId,
         ['activities.read'],
         activity.department.id,
-      );
+      ));
 
     if (!allowed) throw new NotFoundException('No se encontró la actividad.');
     return this.toView(activity);
@@ -85,7 +86,7 @@ export class ActivitiesService {
       startAt,
       endAt,
       location: dto.location?.trim() || null,
-      visibility: dto.visibility ?? 'internal',
+      visibility: dto.visibility ?? ActivityVisibility.INTERNAL,
       status: ActivityStatus.PLANNED,
       internalNotes: dto.internalNotes?.trim() || null,
       archivedAt: null,
@@ -108,19 +109,16 @@ export class ActivitiesService {
     );
 
     const nextStart = dto.startAt ? new Date(dto.startAt) : activity.startAt;
-    const nextEnd = dto.endAt !== undefined
-      ? (dto.endAt ? new Date(dto.endAt) : null)
-      : activity.endAt;
+    const nextEnd =
+      dto.endAt !== undefined
+        ? (dto.endAt ? new Date(dto.endAt) : null)
+        : activity.endAt;
     this.assertDateRange(nextStart, nextEnd);
 
     if (dto.responsibleUserId !== undefined) {
-      if (dto.responsibleUserId === null) {
-        activity.responsible = null;
-      } else {
-        const responsible = await this.repository.findActiveUser(dto.responsibleUserId);
-        if (!responsible) throw new NotFoundException('No se encontró un responsable activo.');
-        activity.responsible = responsible;
-      }
+      const responsible = await this.repository.findActiveUser(dto.responsibleUserId);
+      if (!responsible) throw new NotFoundException('No se encontró un responsable activo.');
+      activity.responsible = responsible;
     }
 
     if (dto.title !== undefined) activity.title = dto.title.trim();
@@ -202,7 +200,6 @@ export class ActivitiesService {
       location: activity.location,
       visibility: activity.visibility,
       status: activity.status,
-      internalNotes: activity.internalNotes,
       createdAt: activity.createdAt,
       updatedAt: activity.updatedAt,
     };
