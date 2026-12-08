@@ -39,8 +39,10 @@ export class AuthSessionsRepository {
   async isActive(id: string, userId: string): Promise<boolean> {
     const count = await this.repository
       .createQueryBuilder('session')
+      .innerJoin('session.user', 'user')
       .where('session.id = :id', { id })
       .andWhere('session.user_id = :userId', { userId })
+      .andWhere('user.is_active = true')
       .andWhere('session.revoked_at IS NULL')
       .andWhere('session.expires_at > NOW()')
       .getCount();
