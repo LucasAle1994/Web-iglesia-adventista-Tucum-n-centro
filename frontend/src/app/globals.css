@@ -429,3 +429,21 @@ h1 { max-width: 540px; margin: 0; font-size: clamp(36px, 7vw, 58px); font-weight
   .calendar-row-actions { width: 100%; margin-left: 56px; }
   .calendar-form-grid { grid-template-columns: 1fr; gap: 12px; }
 }
+
+
+.calendar-notifications-panel { padding-bottom: 4px; }
+.calendar-unread-count { display: inline-grid; min-width: 19px; height: 19px; place-items: center; margin-left: 5px; padding: 0 5px; border-radius: 99px; background: #eaf1f8; color: var(--accent); font-size: 10px; vertical-align: 2px; }
+.calendar-notification-list { display: grid; }
+.calendar-notification-row { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-top: 1px solid #edf0f4; }
+.calendar-notification-row.is-unread { background: #f8fbfe; }
+.calendar-notification-mark { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #eaf1f8; color: var(--accent); font-size: 24px; line-height: 1; }
+.calendar-notification-copy { display: grid; flex: 1; gap: 4px; }
+.calendar-notification-copy strong { color: var(--ink); font-size: 12px; }
+.calendar-notification-copy p { margin: 0; color: #687587; font-size: 11px; line-height: 1.5; }
+.calendar-notification-copy span { color: #929ba7; font-size: 10px; }
+.calendar-notification-row.is-read { opacity: .72; }
+@media (max-width: 640px) {
+  .calendar-notification-row { align-items: flex-start; flex-wrap: wrap; padding: 13px 14px; }
+  .calendar-notification-copy { min-width: calc(100% - 45px); }
+  .calendar-notification-row > .button { margin-left: 42px; }
+}
