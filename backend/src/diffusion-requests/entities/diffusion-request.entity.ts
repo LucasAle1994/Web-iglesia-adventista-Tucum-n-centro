@@ -1,3 +1,4 @@
+import { ApiHideProperty, ApiProperty } from '@nestjs/swagger';
 import {
   Check,
   Column,
@@ -27,63 +28,82 @@ import { DiffusionRequestUpdate } from './diffusion-request-update.entity';
 @Check('CK_diffusion_requests_description_not_empty', 'length(trim("description")) > 0')
 export class DiffusionRequest {
   @PrimaryColumn('uuid')
+  @ApiProperty({ description: 'Id.' })
   id!: string;
 
   @ManyToOne(() => Department, { nullable: false, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'department_id', foreignKeyConstraintName: 'FK_diffusion_requests_department' })
+  @ApiProperty({ description: 'Department.' })
   department!: Department;
 
   @ManyToOne(() => User, { nullable: false, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'created_by_user_id', foreignKeyConstraintName: 'FK_diffusion_requests_created_by' })
+  @ApiProperty({ description: 'Created By.' })
   createdBy!: User;
 
   @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'assigned_to_user_id', foreignKeyConstraintName: 'FK_diffusion_requests_assigned_to' })
+  @ApiProperty({ description: 'Assigned To.', nullable: true })
   assignedTo!: User | null;
 
   @Column({ type: 'varchar', length: 160 })
+  @ApiProperty({ description: 'Title.' })
   title!: string;
 
   @Column({ type: 'text' })
+  @ApiProperty({ description: 'Description.' })
   description!: string;
 
   @Column({ type: 'text' })
+  @ApiProperty({ description: 'Objective.' })
   objective!: string;
 
   @Column({ name: 'contact_name', type: 'varchar', length: 120 })
+  @ApiProperty({ description: 'Contact Name.' })
   contactName!: string;
 
   @Column({ name: 'contact_phone', type: 'varchar', length: 40 })
+  @ApiProperty({ description: 'Contact Phone.' })
   contactPhone!: string;
 
   @Column({ name: 'contact_email', type: 'varchar', length: 320 })
+  @ApiProperty({ description: 'Contact Email.' })
   contactEmail!: string;
 
   @Column({ name: 'event_date', type: 'date' })
+  @ApiProperty({ description: 'Event Date.' })
   eventDate!: string;
 
   @Column({ name: 'event_time', type: 'time', nullable: true })
+  @ApiProperty({ description: 'Event Time.', nullable: true })
   eventTime!: string | null;
 
   @Column({ type: 'varchar', length: 240 })
+  @ApiProperty({ description: 'Location.' })
   location!: string;
 
   @Column({ name: 'target_audience', type: 'varchar', length: 500 })
+  @ApiProperty({ description: 'Target Audience.' })
   targetAudience!: string;
 
   @Column({ name: 'open_to_public', type: 'boolean', default: false })
+  @ApiProperty({ description: 'Open To Public.' })
   openToPublic!: boolean;
 
   @Column({ name: 'publication_text', type: 'text', nullable: true })
+  @ApiProperty({ description: 'Publication Text.', nullable: true })
   publicationText!: string | null;
 
   @Column({ name: 'required_information', type: 'text', nullable: true })
+  @ApiProperty({ description: 'Required Information.', nullable: true })
   requiredInformation!: string | null;
 
   @Column({ name: 'request_type', type: 'varchar', length: 32 })
+  @ApiProperty({ description: 'Request Type.' })
   requestType!: DiffusionRequestType;
 
   @Column({ name: 'desired_date', type: 'date', nullable: true })
+  @ApiProperty({ description: 'Desired Date.', nullable: true })
   desiredDate!: string | null;
 
   @Column({
@@ -91,20 +111,26 @@ export class DiffusionRequest {
     length: 32,
     default: DiffusionRequestStatus.SUBMITTED,
   })
+  @ApiProperty({ description: 'Status.' })
   status!: DiffusionRequestStatus;
 
   @Column({ name: 'communications_notes', type: 'text', nullable: true })
+  @ApiProperty({ description: 'Communications Notes.', nullable: true })
   communicationsNotes!: string | null;
 
   @OneToMany(() => DiffusionRequestAttachment, (attachment) => attachment.request)
+  @ApiProperty({ description: 'Attachments.', isArray: true })
   attachments!: DiffusionRequestAttachment[];
 
   @OneToMany(() => DiffusionRequestUpdate, (update) => update.request)
+  @ApiProperty({ description: 'Updates.', isArray: true })
   updates!: DiffusionRequestUpdate[];
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  @ApiProperty({ description: 'Created At.' })
   createdAt!: Date;
 
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+  @ApiProperty({ description: 'Updated At.' })
   updatedAt!: Date;
 }

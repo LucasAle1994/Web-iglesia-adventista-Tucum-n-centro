@@ -1,3 +1,4 @@
+import { ApiHideProperty, ApiProperty } from '@nestjs/swagger';
 import {
   Check,
   Column,
@@ -34,27 +35,35 @@ import { CalendarEventStatus } from '../enums/calendar-event-status.enum';
 @Check('CK_calendar_events_title_not_empty', 'length(trim("title")) > 0')
 export class CalendarEvent {
   @PrimaryColumn('uuid')
+  @ApiProperty({ description: 'Id.' })
   id!: string;
 
   @Column({ type: 'varchar', length: 180 })
+  @ApiProperty({ description: 'Title.' })
   title!: string;
 
   @Column({ type: 'text', nullable: true })
+  @ApiProperty({ description: 'Description.', nullable: true })
   description!: string | null;
 
   @Column({ name: 'starts_at', type: 'timestamptz' })
+  @ApiProperty({ description: 'Starts At.' })
   startsAt!: Date;
 
   @Column({ name: 'ends_at', type: 'timestamptz', nullable: true })
+  @ApiProperty({ description: 'Ends At.', nullable: true })
   endsAt!: Date | null;
 
   @Column({ name: 'all_day', type: 'boolean', default: false })
+  @ApiProperty({ description: 'All Day.' })
   allDay!: boolean;
 
   @Column({ type: 'varchar', length: 240, nullable: true })
+  @ApiProperty({ description: 'Location.', nullable: true })
   location!: string | null;
 
   @Column({ type: 'varchar', length: 80, nullable: true })
+  @ApiProperty({ description: 'Category.', nullable: true })
   category!: string | null;
 
   @Column({
@@ -62,26 +71,33 @@ export class CalendarEvent {
     length: 24,
     default: CalendarEventStatus.SCHEDULED,
   })
+  @ApiProperty({ description: 'Status.' })
   status!: CalendarEventStatus;
 
   @ManyToOne(() => User, { nullable: false, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'created_by_user_id', foreignKeyConstraintName: 'FK_calendar_events_created_by' })
+  @ApiProperty({ description: 'Created By.' })
   createdBy!: User;
 
   @ManyToOne(() => Activity, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'activity_id', foreignKeyConstraintName: 'FK_calendar_events_activity' })
+  @ApiProperty({ description: 'Activity.', nullable: true })
   activity!: Activity | null;
 
   @ManyToOne(() => DiffusionRequest, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'diffusion_request_id', foreignKeyConstraintName: 'FK_calendar_events_diffusion_request' })
+  @ApiProperty({ description: 'Diffusion Request.', nullable: true })
   diffusionRequest!: DiffusionRequest | null;
 
   @Column({ name: 'archived_at', type: 'timestamptz', nullable: true })
+  @ApiProperty({ description: 'Archived At.', nullable: true })
   archivedAt!: Date | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  @ApiProperty({ description: 'Created At.' })
   createdAt!: Date;
 
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+  @ApiProperty({ description: 'Updated At.' })
   updatedAt!: Date;
 }
