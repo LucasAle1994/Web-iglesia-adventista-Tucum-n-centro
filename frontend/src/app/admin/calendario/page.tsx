@@ -135,6 +135,15 @@ export default function CalendarPage() {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      void load().catch((cause: unknown) => {
+        setError(cause instanceof ApiError ? cause.message : "No se pudieron actualizar las notificaciones.");
+      });
+    }, 30000);
+    return () => window.clearInterval(interval);
+  }, [load]);
+
   const categories = useMemo(() => Array.from(new Set(events.map((event) => event.category).filter((value): value is string => Boolean(value)))).sort(), [events]);
   const departments = useMemo(() => {
     const unique = new Map<string, string>();
