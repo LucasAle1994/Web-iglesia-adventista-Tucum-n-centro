@@ -37,6 +37,13 @@ export class ActivitiesController {
     return this.activities.list(actor.id);
   }
 
+  @Get('departments')
+  @ApiOperation({ summary: 'Lista departamentos donde el usuario puede crear actividades' })
+  @ApiOkResponse({ description: 'Departamentos activos autorizados para el usuario.' })
+  listCreatableDepartments(@CurrentUser() actor: NonNullable<AuthenticatedRequest['user']>) {
+    return this.activities.listCreatableDepartments(actor.id);
+  }
+
   @Post()
   @ApiOperation({ summary: 'Registra una actividad para un departamento autorizado' })
   @ApiCreatedResponse({ description: 'Actividad registrada.' })
