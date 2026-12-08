@@ -19,7 +19,7 @@ export class CreateActivityDto {
   @ApiProperty({ example: 'Encuentro de jóvenes' })
   @IsString()
   @MinLength(4)
-  @Matches(/\\S/)
+  @Matches(/\S/)
   @MaxLength(160)
   title!: string;
 
