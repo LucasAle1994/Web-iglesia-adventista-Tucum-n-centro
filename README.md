@@ -12,7 +12,7 @@ Cada aplicación mantiene su propio `package.json`, dependencias y `package-lock
 
 ## Requisitos
 
-- Node.js 24 o superior.
+- Node.js 24.15 o superior (recomendado: 24.22.3).
 - npm incluido con Node.js.
 - PostgreSQL para ejecutar la API.
 
