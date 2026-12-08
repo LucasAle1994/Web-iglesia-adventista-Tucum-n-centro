@@ -15,6 +15,18 @@ export class Department {
   @Column({ type: 'text', nullable: true })
   description!: string | null;
 
+  @Column({ name: 'responsible_name', type: 'varchar', length: 160, nullable: true })
+  responsibleName!: string | null;
+
+  @Column({ name: 'contact_email', type: 'varchar', length: 254, nullable: true })
+  contactEmail!: string | null;
+
+  @Column({ name: 'contact_phone', type: 'varchar', length: 40, nullable: true })
+  contactPhone!: string | null;
+
+  @Column({ name: 'internal_notes', type: 'text', nullable: true })
+  internalNotes!: string | null;
+
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive!: boolean;
 
