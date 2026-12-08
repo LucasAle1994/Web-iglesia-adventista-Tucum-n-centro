@@ -3,6 +3,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   OneToMany,
@@ -17,8 +18,13 @@ import { DiffusionRequestAttachment } from './diffusion-request-attachment.entit
 import { DiffusionRequestUpdate } from './diffusion-request-update.entity';
 
 @Entity({ name: 'diffusion_requests' })
+@Index('IDX_diffusion_requests_department_created', ['department', 'createdAt'])
+@Index('IDX_diffusion_requests_assigned_status', ['assignedTo', 'status'])
+@Index('IDX_diffusion_requests_status_created', ['status', 'createdAt'])
 @Check('CK_diffusion_requests_status', '"status" IN (\'submitted\', \'reviewing\', \'in_progress\', \'needs_information\', \'completed\', \'rejected\')')
 @Check('CK_diffusion_requests_type', '"request_type" IN (\'social_media\', \'graphic_design\', \'video\', \'photography\', \'announcement\', \'event_coverage\', \'other\')')
+@Check('CK_diffusion_requests_title_not_empty', 'length(trim("title")) > 0')
+@Check('CK_diffusion_requests_description_not_empty', 'length(trim("description")) > 0')
 export class DiffusionRequest {
   @PrimaryColumn('uuid')
   id!: string;
