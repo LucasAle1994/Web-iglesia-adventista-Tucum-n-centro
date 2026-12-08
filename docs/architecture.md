@@ -14,7 +14,7 @@ No se incorpora Turbo, Nx ni otro orquestador hasta que el flujo de trabajo lo j
 
 Versiones estables elegidas para el inicio del proyecto (diciembre de 2026):
 
-- Node.js 24 como versión mínima de desarrollo, definida en `.nvmrc`.
+- Node.js 24.22.3, definida en `.nvmrc` (NestJS 12 Schematics requiere Node.js 24.15 o superior).
 - Next.js 16.5.1 y React 19.3.1.
 - Tailwind CSS 4.3.5.
 - NestJS 12.6.3.
