@@ -19,13 +19,16 @@ jobs:
     name: Install, lint, test and build
     runs-on: ubuntu-latest
     steps:
+      - name: Configure Git object format
+        run: git config --global init.defaultObjectFormat sha256
+
       - name: Checkout branch head
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: ${{ github.ref }}
 
       - name: Configure Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 24
 
