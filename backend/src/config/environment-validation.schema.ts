@@ -10,6 +10,7 @@ export const environmentValidationSchema = Joi.object({
     .required(),
   CORS_ORIGIN: Joi.string().min(1).default('http://localhost:3001'),
   SWAGGER_ENABLED: Joi.boolean().default(false),
+  AUTH_COOKIE_SAME_SITE: Joi.string().valid('strict', 'lax', 'none').default('strict'),
   AUTH_ACCESS_TOKEN_SECRET: Joi.string()
     .min(32)
     .invalid('REPLACE_WITH_A_RANDOM_SECRET_OF_AT_LEAST_32_CHARACTERS')
