@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { ApiError, apiRequest } from "@/lib/api-client";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
+import { apiRequest } from "@/lib/api-client";
 
 type ManagedUser = {
   id: string;
@@ -209,7 +210,7 @@ export default function UsersPage() {
     setSaving(true);
     setFormError("");
     try {
-      await apiRequest<RoleAssignment[]>(`admin/users/${selectedUser.id}/roles`, {
+      await apiRequest<RoleAssignment>(`admin/users/${selectedUser.id}/roles`, {
         method: "POST",
         body: JSON.stringify({
           roleCode,
