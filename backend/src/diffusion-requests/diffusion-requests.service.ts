@@ -249,12 +249,14 @@ export class DiffusionRequestsService {
     }
 
     request.assignedTo = assignee;
-    const saved = await this.repository.save(request);
-    await this.repository.saveUpdate(Object.assign(new DiffusionRequestUpdate(), {
-      id: randomUUID(), request: saved, createdBy: { id: actorId } as User,
-      type: 'assigned', message: 'Solicitud asignada a ' + assignee.displayName + '.',
-      previousStatus: null, newStatus: null,
-    }));
+    const saved = await this.repository.saveRequestAndUpdate(
+      request,
+      Object.assign(new DiffusionRequestUpdate(), {
+        id: randomUUID(), request, createdBy: { id: actorId } as User,
+        type: 'assigned', message: 'Solicitud asignada a ' + assignee.displayName + '.',
+        previousStatus: null, newStatus: null,
+      }),
+    );
     const complete = await this.repository.findById(saved.id);
     if (!complete) throw new NotFoundException('No se pudo recuperar la solicitud actualizada.');
     return this.toView(complete, actorId, true);
@@ -280,12 +282,14 @@ export class DiffusionRequestsService {
     this.assertTransition(request.status, status);
     const previousStatus = request.status;
     request.status = status;
-    const saved = await this.repository.save(request);
-    await this.repository.saveUpdate(Object.assign(new DiffusionRequestUpdate(), {
-      id: randomUUID(), request: saved, createdBy: { id: actorId } as User,
-      type: 'status_changed', message: 'Estado actualizado: ' + previousStatus + ' → ' + status + '.',
-      previousStatus, newStatus: status,
-    }));
+    const saved = await this.repository.saveRequestAndUpdate(
+      request,
+      Object.assign(new DiffusionRequestUpdate(), {
+        id: randomUUID(), request, createdBy: { id: actorId } as User,
+        type: 'status_changed', message: 'Estado actualizado: ' + previousStatus + ' → ' + status + '.',
+        previousStatus, newStatus: status,
+      }),
+    );
     const complete = await this.repository.findById(saved.id);
     if (!complete) throw new NotFoundException('No se pudo recuperar la solicitud actualizada.');
     return this.toView(complete, actorId, canManageAll);
