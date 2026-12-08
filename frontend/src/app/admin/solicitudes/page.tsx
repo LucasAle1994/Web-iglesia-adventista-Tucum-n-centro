@@ -227,6 +227,7 @@ export default function DiffusionRequestsPage() {
                     {item.canUpdateStatus && (
                       <label>Actualizar estado
                         <select aria-label={`Actualizar estado de ${item.title}`} value={item.status} disabled={busyId === item.id} onChange={(event) => void changeStatus(item.id, event.target.value as RequestStatus)}>
+                          {!item.canAssign && !["in_progress", "needs_information", "completed"].includes(item.status) && <option value={item.status} disabled>{statusLabels[item.status]}</option>}
                           {item.canAssign && <option value="submitted">Recibida</option>}
                           {item.canAssign && <option value="reviewing">En revisión</option>}
                           <option value="in_progress">En producción</option>
