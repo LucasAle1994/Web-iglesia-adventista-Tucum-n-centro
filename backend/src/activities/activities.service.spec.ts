@@ -111,6 +111,8 @@ describe('ActivitiesService', () => {
       id: 'activity-1',
       department: { id: 'department-1', name: 'Ministerio Joven' },
       status: ActivityStatus.COMPLETED,
+      startAt: new Date('2027-02-14T22:00:00.000Z'),
+      endAt: null,
     });
 
     await expect(
