@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DataSource } from 'typeorm';
 import { CalendarReminderScheduler } from './calendar-reminder.scheduler';
 import { CalendarEventReminder } from './entities/calendar-event-reminder.entity';
-import { CalendarNotification } from './entities/calendar-notification.entity';
 
 describe('CalendarReminderScheduler', () => {
   let scheduler: CalendarReminderScheduler;
