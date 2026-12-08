@@ -22,13 +22,16 @@ Editar `.env` y configurar:
 
 - `DATABASE_URL`: conexión a la base PostgreSQL que ya debe existir.
 - `AUTH_ACCESS_TOKEN_SECRET` y `AUTH_REFRESH_TOKEN_SECRET`: dos secretos distintos, aleatorios y de al menos 32 caracteres.
-- `CORS_ORIGIN`: origen del frontend local.
+- `CORS_ORIGIN`: origen exacto del frontend local.
+- `INITIAL_USER_EMAIL`, `INITIAL_USER_DISPLAY_NAME` y `INITIAL_USER_PASSWORD`: credenciales para crear el primer superadministrador. La contraseña debe tener entre 14 y 128 caracteres.
 
-Para generar secretos desde una terminal con OpenSSL:
+Para generar secretos desde PowerShell con Node.js:
 
-```bash
-openssl rand -base64 48
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(48).toString('base64'))"
 ```
+
+Ejecutar el comando dos veces y usar un valor distinto en cada variable JWT.
 
 ## Base de datos y migraciones
 
@@ -46,7 +49,7 @@ npm run migration:run
 npm run start:dev
 ```
 
-La primera migración crea las tablas de autenticación; la siguiente incorpora departamentos, roles, permisos y asignaciones. No ejecutar estos comandos hasta que la base y las variables estén verificadas.
+La primera migración crea las tablas de autenticación; las siguientes incorporan departamentos, roles, permisos, asignaciones, auditoría, directorio de departamentos y solicitudes de difusión. No ejecutar migraciones hasta que la base y las variables estén verificadas.
 
 La comprobación de salud está disponible en `GET /api/v1/health`. Swagger se sirve en `/api/docs` cuando está habilitado.
 
@@ -59,16 +62,15 @@ La comprobación de salud está disponible en `GET /api/v1/health`. Swagger se s
 
 Los tokens se entregan únicamente en cookies `httpOnly`; el refresh token se almacena en la base de datos como hash y se rota en cada renovación. Las cookies usan `Secure` en producción y validación estricta del encabezado `Origin` en operaciones de sesión. `AUTH_COOKIE_SAME_SITE` admite `strict`, `lax` o `none`: usar `none` únicamente si frontend y API quedan en sitios distintos y siempre con HTTPS.
 
-No existe registro público. Una vez aplicadas las migraciones, el primer usuario se crea de forma controlada y recibe el rol inicial `system_admin` dentro de la misma transacción:
+No existe registro público. Una vez aplicadas todas las migraciones, el primer usuario se crea de forma controlada y recibe el rol inicial `system_admin` dentro de la misma transacción:
 
 ```powershell
-$env:INITIAL_USER_EMAIL="correo@dominio.com"
-$env:INITIAL_USER_DISPLAY_NAME="Nombre y apellido"
-$env:INITIAL_USER_PASSWORD="una-clave-larga-y-unica"
 npm run user:create-initial
 ```
 
-La contraseña debe tener entre 14 y 128 caracteres. El comando se niega a crear otra cuenta si ya existe un usuario. No cargar contraseñas ni secretos reales en el repositorio.
+El comando toma el email, nombre y contraseña de las variables `INITIAL_USER_EMAIL`, `INITIAL_USER_DISPLAY_NAME` e `INITIAL_USER_PASSWORD` del archivo `.env`. Se niega a crear otra cuenta si ya existe un usuario. No cargar contraseñas ni secretos reales en el repositorio.
+
+**Importante:** `.env` contiene secretos y credenciales locales. No debe subirse a Git. El repositorio solo contiene `.env.example` con valores de ejemplo o campos vacíos.
 
 ## Administración de usuarios
 
@@ -89,7 +91,7 @@ Las contraseñas iniciales deben tener entre 14 y 128 caracteres. Nunca se devue
 
 La asignación departamental comprueba el permiso contra el departamento solicitado y verifica que el departamento exista y esté activo. Los endpoints de negocio deberán seguir validando el departamento real del recurso; estos endpoints administrativos no reemplazan esa comprobación.
 
-Para habilitar esta funcionalidad en una base nueva será necesario aplicar, en orden, las migraciones de autenticación, autorización y auditoría de administración. Ninguna se ejecuta automáticamente al iniciar la API.
+Para habilitar esta funcionalidad en una base nueva será necesario aplicar, en orden, todas las migraciones. Ninguna se ejecuta automáticamente al iniciar la API.
 
 ## Comandos de calidad
 
