@@ -3,6 +3,7 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  Header,
   HttpCode,
   Post,
   Req,
@@ -40,6 +41,7 @@ export class AuthController {
   ) {}
 
   @Post('login')
+  @Header('Cache-Control', 'no-store')
   @HttpCode(200)
   @ApiOperation({ summary: 'Inicia una sesión administrativa' })
   @ApiOkResponse({ description: 'Sesión iniciada; tokens enviados en cookies seguras.' })
@@ -59,6 +61,7 @@ export class AuthController {
   }
 
   @Post('refresh')
+  @Header('Cache-Control', 'no-store')
   @HttpCode(200)
   @ApiOperation({ summary: 'Renueva y rota la sesión' })
   async refresh(
@@ -77,6 +80,7 @@ export class AuthController {
   }
 
   @Post('logout')
+  @Header('Cache-Control', 'no-store')
   @HttpCode(204)
   @ApiOperation({ summary: 'Revoca la sesión actual' })
   async logout(
@@ -89,6 +93,7 @@ export class AuthController {
   }
 
   @Get('me')
+  @Header('Cache-Control', 'no-store')
   @UseGuards(JwtAuthGuard)
   @ApiCookieAuth(ACCESS_COOKIE)
   @ApiOperation({ summary: 'Devuelve el usuario autenticado' })
@@ -110,35 +115,37 @@ export class AuthController {
   }
 
   private setSessionCookies(response: Response, tokens: AuthTokens): void {
-    const secure = this.config.get<string>('NODE_ENV') === 'production';
+    const sameSite = this.config.get<'strict' | 'lax' | 'none'>('AUTH_COOKIE_SAME_SITE') ?? 'strict';
+    const secure = this.config.get<string>('NODE_ENV') === 'production' || sameSite === 'none';
     response.cookie(ACCESS_COOKIE, tokens.accessToken, {
       httpOnly: true,
       secure,
-      sameSite: 'strict',
+      sameSite,
       path: ACCESS_COOKIE_PATH,
       maxAge: ACCESS_MAX_AGE,
     });
     response.cookie(REFRESH_COOKIE, tokens.refreshToken, {
       httpOnly: true,
       secure,
-      sameSite: 'strict',
+      sameSite,
       path: REFRESH_COOKIE_PATH,
       maxAge: REFRESH_MAX_AGE,
     });
   }
 
   private clearSessionCookies(response: Response): void {
-    const secure = this.config.get<string>('NODE_ENV') === 'production';
+    const sameSite = this.config.get<'strict' | 'lax' | 'none'>('AUTH_COOKIE_SAME_SITE') ?? 'strict';
+    const secure = this.config.get<string>('NODE_ENV') === 'production' || sameSite === 'none';
     response.clearCookie(ACCESS_COOKIE, {
       httpOnly: true,
       secure,
-      sameSite: 'strict',
+      sameSite,
       path: ACCESS_COOKIE_PATH,
     });
     response.clearCookie(REFRESH_COOKIE, {
       httpOnly: true,
       secure,
-      sameSite: 'strict',
+      sameSite,
       path: REFRESH_COOKIE_PATH,
     });
   }
