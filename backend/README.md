@@ -40,16 +40,24 @@ Hay dos pasos distintos:
 1. **Crear la base PostgreSQL vacía:** se hace una sola vez desde pgAdmin o desde la herramienta de administración de PostgreSQL. Por ejemplo, el nombre local sugerido es `iglesia_comunicaciones`.
 2. **Crear las tablas y cargar el catálogo inicial:** se hace mediante las migraciones de TypeORM.
 
-La aplicación no crea automáticamente la base PostgreSQL ni modifica el esquema al iniciar. `synchronize` y `migrationsRun` permanecen desactivados para evitar cambios inesperados.
+La aplicación no crea automáticamente la base PostgreSQL. La base vacía debe existir antes de ejecutar cualquier comando. El esquema se administra con migraciones; no se debe usar `synchronize: true` como sustituto de ellas.
 
-Cuando la conexión esté configurada y se autorice preparar el entorno:
+La configuración de NestJS mantiene `synchronize: true` únicamente como paso temporal de verificación para la primera puesta en marcha local. La secuencia acordada es:
+
+1. Crear la base vacía desde pgAdmin o PostgreSQL.
+2. Verificar `DATABASE_URL` y los secretos en `.env`.
+3. Ejecutar todas las migraciones, que crean las tablas y cargan los permisos, roles y departamentos oficiales.
+4. Revisar la diferencia entre entidades y base con `npm run schema:log`. Si devuelve sentencias SQL pendientes, detenerse y corregir la diferencia antes de iniciar la API con sincronización.
+5. Con el esquema alineado, iniciar una vez la API con `synchronize: true` para comprobar el arranque local.
+6. Cambiar inmediatamente `synchronize` a `false` y reiniciar la API. No dejar sincronización automática habilitada como configuración permanente.
 
 ```powershell
 npm run migration:run
+npm run schema:log
 npm run start:dev
 ```
 
-La primera migración crea las tablas de autenticación; las siguientes incorporan departamentos, roles, permisos, asignaciones, auditoría, directorio de departamentos y solicitudes de difusión. No ejecutar migraciones hasta que la base y las variables estén verificadas.
+La secuencia actual contiene siete migraciones: autenticación, autorización y roles, auditoría de usuarios, ampliación del directorio de departamentos, catálogo oficial de departamentos, solicitudes de difusión y esquema completo de actividades/calendario/adjuntos/historial. No ejecutar migraciones hasta que la base y las variables estén verificadas. TypeORM no crea la propia base de datos, solo sus tablas y objetos internos.
 
 La comprobación de salud está disponible en `GET /api/v1/health`. Swagger se sirve en `/api/docs` cuando está habilitado.
 
@@ -123,4 +131,4 @@ Controllers delegan en services. Los services contienen la lógica de negocio y 
 
 La autorización se organiza en un módulo separado de autenticación. Los permisos se consultan en base de datos y el acceso departamental debe validarse usando el departamento real del recurso en los servicios de dominio. Los formularios y datos pastorales o sensibles requieren controles específicos y no quedan habilitados por los roles operativos iniciales.
 
-No se habilita `synchronize`. Los cambios de esquema se gestionan mediante migraciones revisadas.
+`synchronize` debe quedar en `false` después de la comprobación inicial. Los cambios posteriores de esquema se gestionan exclusivamente mediante migraciones revisadas.
