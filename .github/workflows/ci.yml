@@ -27,9 +27,13 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install frontend dependencies and create lockfile
+      - name: Install frontend dependencies
         run: npm install --no-audit --no-fund
         working-directory: frontend
+
+      - name: Install backend dependencies
+        run: npm install --no-audit --no-fund
+        working-directory: backend
 
       - name: Commit generated lockfiles on branch pushes
         if: github.event_name == 'push'
@@ -51,10 +55,6 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: 1
           NEXT_PUBLIC_API_URL: http://localhost:3000/api/v1
-
-      - name: Install backend dependencies
-        run: npm install --no-audit --no-fund
-        working-directory: backend
 
       - name: Validate backend
         run: |
