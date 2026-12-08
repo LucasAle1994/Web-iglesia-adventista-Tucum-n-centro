@@ -98,6 +98,7 @@ export default function CalendarPage() {
   const [anchor, setAnchor] = useState(() => new Date());
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
+  const [departmentFilter, setDepartmentFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<"all" | EventStatus>("all");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -135,13 +136,20 @@ export default function CalendarPage() {
   }, []);
 
   const categories = useMemo(() => Array.from(new Set(events.map((event) => event.category).filter((value): value is string => Boolean(value)))).sort(), [events]);
+  const departments = useMemo(() => {
+    const unique = new Map<string, string>();
+    for (const event of events) {
+      if (event.source?.department) unique.set(event.source.department.id, event.source.department.name);
+    }
+    return Array.from(unique, ([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "es"));
+  }, [events]);
   const filtered = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     return events.filter((event) => {
       const matchesText = !query || [event.title, event.description ?? "", event.location ?? "", event.category ?? "", event.source?.department?.name ?? ""].some((value) => value.toLocaleLowerCase().includes(query));
-      return matchesText && (categoryFilter === "all" || event.category === categoryFilter) && (statusFilter === "all" || event.status === statusFilter);
+      return matchesText && (categoryFilter === "all" || event.category === categoryFilter) && (departmentFilter === "all" || event.source?.department?.id === departmentFilter) && (statusFilter === "all" || event.status === statusFilter);
     });
-  }, [events, search, categoryFilter, statusFilter]);
+  }, [events, search, categoryFilter, departmentFilter, statusFilter]);
 
   const days = useMemo(() => {
     if (view === "week") return Array.from({ length: 7 }, (_, index) => addDays(startOfWeek(anchor), index));
@@ -284,6 +292,7 @@ export default function CalendarPage() {
         <div className="calendar-filters">
           <input aria-label="Buscar eventos" placeholder="Buscar evento, lugar o departamento" value={search} onChange={(event) => setSearch(event.target.value)} />
           <select aria-label="Filtrar por categoría" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option value="all">Todas las categorías</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</select>
+          <select aria-label="Filtrar por departamento" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option value="all">Todos los departamentos</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select>
           <select aria-label="Filtrar por estado" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}><option value="all">Todos los estados</option><option value="scheduled">Programados</option><option value="completed">Realizados</option><option value="cancelled">Cancelados</option></select>
         </div>
         <div className={`calendar-grid ${view === "week" ? "calendar-grid-week" : ""}`}>
