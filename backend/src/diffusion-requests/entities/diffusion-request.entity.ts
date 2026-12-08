@@ -38,6 +38,39 @@ export class DiffusionRequest {
   @Column({ type: 'text' })
   description!: string;
 
+  @Column({ type: 'text' })
+  objective!: string;
+
+  @Column({ name: 'contact_name', type: 'varchar', length: 120 })
+  contactName!: string;
+
+  @Column({ name: 'contact_phone', type: 'varchar', length: 40 })
+  contactPhone!: string;
+
+  @Column({ name: 'contact_email', type: 'varchar', length: 320 })
+  contactEmail!: string;
+
+  @Column({ name: 'event_date', type: 'date' })
+  eventDate!: string;
+
+  @Column({ name: 'event_time', type: 'time', nullable: true })
+  eventTime!: string | null;
+
+  @Column({ type: 'varchar', length: 240 })
+  location!: string;
+
+  @Column({ name: 'target_audience', type: 'varchar', length: 500 })
+  targetAudience!: string;
+
+  @Column({ name: 'open_to_public', type: 'boolean', default: false })
+  openToPublic!: boolean;
+
+  @Column({ name: 'publication_text', type: 'text', nullable: true })
+  publicationText!: string | null;
+
+  @Column({ name: 'required_information', type: 'text', nullable: true })
+  requiredInformation!: string | null;
+
   @Column({ name: 'request_type', type: 'varchar', length: 32 })
   requestType!: DiffusionRequestType;
 
