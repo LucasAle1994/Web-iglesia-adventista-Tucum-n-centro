@@ -64,7 +64,7 @@ Decisiones:
 - La categoría es texto libre para no imponer una clasificación institucional todavía no definida. La visibilidad admite `internal` y `public`; el valor `public` queda como dato de publicación futura y no publica por sí solo en la web.
 - Las notas internas sólo se incluyen en la respuesta para usuarios con permiso `activities.update` sobre el departamento real de la actividad.
 - El archivado es lógico (`archived_at`); no se borra físicamente la actividad.
-- El módulo backend implementa `GET /api/v1/admin/activities`, `POST /api/v1/admin/activities`, `GET /api/v1/admin/activities/:activityId`, `PATCH /api/v1/admin/activities/:activityId` y `DELETE /api/v1/admin/activities/:activityId` (archivado). No se añade migración incremental; la tabla se incluirá en el baseline PostgreSQL.
+- El módulo backend implementa `GET /api/v1/admin/activities`, `GET /api/v1/admin/activities/departments` (departamentos donde el usuario puede crear), `POST /api/v1/admin/activities`, `GET /api/v1/admin/activities/:activityId`, `PATCH /api/v1/admin/activities/:activityId` y `DELETE /api/v1/admin/activities/:activityId` (archivado). No se añade migración incremental; la tabla se incluirá en el baseline PostgreSQL.
 - No se crea todavía una tabla de participantes: primero se confirma si se necesitan participantes con cuenta, invitados externos o ambos.
 
 ### 3.2 Calendario y recordatorios

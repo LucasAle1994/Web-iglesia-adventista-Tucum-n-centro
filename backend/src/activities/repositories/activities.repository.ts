@@ -35,6 +35,10 @@ export class ActivitiesRepository {
     return this.departments.findOne({ where: { id, isActive: true } });
   }
 
+  listActiveDepartments(): Promise<Department[]> {
+    return this.departments.find({ where: { isActive: true }, order: { name: 'ASC' } });
+  }
+
   findActiveUser(id: string): Promise<User | null> {
     return this.users.findOne({ where: { id, isActive: true } });
   }

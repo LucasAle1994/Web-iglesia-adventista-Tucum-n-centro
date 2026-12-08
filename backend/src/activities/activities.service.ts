@@ -41,6 +41,25 @@ export class ActivitiesService {
     return Promise.all(visible.map((activity) => this.toView(activity, actorId)));
   }
 
+  async listCreatableDepartments(actorId: string) {
+    const departments = await this.repository.listActiveDepartments();
+    const allowed: { id: string; name: string }[] = [];
+
+    for (const department of departments) {
+      if (
+        await this.authorization.hasPermissions(
+          actorId,
+          ['activities.create'],
+          department.id,
+        )
+      ) {
+        allowed.push({ id: department.id, name: department.name });
+      }
+    }
+
+    return allowed;
+  }
+
   async getOne(id: string, actorId: string) {
     const activity = await this.repository.findById(id);
     if (!activity) throw new NotFoundException('No se encontró la actividad.');
@@ -189,11 +208,18 @@ export class ActivitiesService {
   }
 
   private async toView(activity: Activity, actorId: string) {
-    const canReadInternalNotes = await this.authorization.hasPermissions(
-      actorId,
-      ['activities.update'],
-      activity.department.id,
-    );
+    const [canUpdate, canArchive] = await Promise.all([
+      this.authorization.hasPermissions(
+        actorId,
+        ['activities.update'],
+        activity.department.id,
+      ),
+      this.authorization.hasPermissions(
+        actorId,
+        ['activities.delete'],
+        activity.department.id,
+      ),
+    ]);
 
     return {
       id: activity.id,
@@ -210,7 +236,9 @@ export class ActivitiesService {
       location: activity.location,
       visibility: activity.visibility,
       status: activity.status,
-      ...(canReadInternalNotes ? { internalNotes: activity.internalNotes } : {}),
+      ...(canUpdate ? { internalNotes: activity.internalNotes } : {}),
+      canUpdate,
+      canArchive,
       createdAt: activity.createdAt,
       updatedAt: activity.updatedAt,
     };
