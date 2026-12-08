@@ -90,7 +90,7 @@ jobs:
           npm run migration:run
           schema_output="$(npm run schema:log --silent 2>&1)"
           printf '%s\\n' "$schema_output"
-          if printf '%s\\n' "$schema_output" | grep -Eiq '^(CREATE|ALTER|DROP|COMMENT|RENAME|TRUNCATE|UPDATE|INSERT|DELETE)'; then
+          if printf '%s\\n' "$schema_output" | grep -Eiq '(CREATE TABLE|ALTER TABLE|DROP TABLE|CREATE INDEX|DROP INDEX|ADD CONSTRAINT|DROP CONSTRAINT|RENAME TO|TRUNCATE TABLE)'; then
             echo "Entity metadata differs from the migrated PostgreSQL schema."
             exit 1
           fi
