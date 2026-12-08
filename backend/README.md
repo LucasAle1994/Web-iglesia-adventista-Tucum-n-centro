@@ -12,12 +12,30 @@ API REST con NestJS, TypeScript, PostgreSQL y TypeORM.
 
 ```bash
 cp .env.example .env
-# Editar DATABASE_URL
+# Configurar DATABASE_URL y generar dos secretos diferentes:
+# openssl rand -base64 48
 npm install
 npm run start:dev
 ```
 
 La comprobación de salud está disponible en `GET /api/v1/health`. Swagger se sirve en `/api/docs` cuando está habilitado.
+
+## Autenticación inicial
+
+- `POST /api/v1/auth/login`: inicia sesión.
+- `POST /api/v1/auth/refresh`: rota el refresh token.
+- `POST /api/v1/auth/logout`: revoca la sesión.
+- `GET /api/v1/auth/me`: devuelve el usuario autenticado.
+
+Los tokens se entregan únicamente en cookies `httpOnly`; el refresh token se almacena en la base de datos como hash y se rota en cada renovación. Las cookies usan `SameSite=Strict`, `Secure` en producción y validación estricta del encabezado `Origin` en operaciones de sesión.
+
+No existe registro público ni se crea un usuario administrador por defecto. El alta inicial de usuarios debe hacerse mediante un procedimiento administrativo controlado antes de habilitar el panel. No cargar contraseñas ni secretos reales en el repositorio.
+
+Antes de iniciar sesión por primera vez, ejecutar la migración de autenticación:
+
+```bash
+npm run migration:run
+```
 
 ## Comandos
 
