@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ActivitiesModule } from './activities/activities.module';
 import { AuthorizationModule } from './authorization/authorization.module';
 import { AuthModule } from './auth/auth.module';
 import { environmentValidationSchema } from './config/environment-validation.schema';
@@ -34,6 +35,7 @@ import { UserManagementModule } from './users/user-management.module';
     }),
     AuthModule,
     AuthorizationModule,
+    ActivitiesModule,
     DepartmentsModule,
     DiffusionRequestsModule,
     HealthModule,

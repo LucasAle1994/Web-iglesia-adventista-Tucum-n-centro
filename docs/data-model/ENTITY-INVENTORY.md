@@ -33,6 +33,7 @@ Estas entidades ya están presentes en `develop`:
 | `Permission` | `permissions` | Catálogo de permisos y relación con roles. |
 | `UserRoleAssignment` | `user_role_assignments` | Asignación global o departamental de un rol a un usuario; conserva otorgamiento y revocación. |
 | `DiffusionRequest` | `diffusion_requests` | Solicitud de difusión de un departamento, creada por un usuario y opcionalmente asignada a un colaborador. |
+| `Activity` | `activities` | Evento organizado por un departamento, creado por un usuario y con responsable interno opcional; puede archivarse sin borrar su historial. |
 | `UserManagementAuditLog` | `user_management_audit_logs` | Auditoría de operaciones administrativas sobre cuentas y asignaciones de roles. |
 
 ### Observaciones sobre lo existente
@@ -48,7 +49,7 @@ Estas entidades ya están presentes en `develop`:
 
 | Entidad | Tabla propuesta | Campos/relaciones principales |
 |---|---|---|
-| `Activity` | `activities` | UUID, departamento, creador, responsable opcional, título, descripción, tipo, estado, inicio y fin, ubicación, visibilidad, notas internas, timestamps. |
+| `Activity` | `activities` | UUID, departamento, creador, responsable opcional, título, descripción, categoría libre, estado, inicio y fin, ubicación, visibilidad, notas internas, archivado y timestamps. |
 
 Relaciones:
 - Un departamento tiene muchas actividades.
@@ -59,7 +60,11 @@ Relaciones:
 Decisiones:
 - No duplicar una actividad creando también una solicitud de difusión.
 - La actividad pertenece a un departamento; una solicitud de difusión asociada, si se incorpora, será un vínculo explícito y opcional, no una equivalencia.
-- Estados iniciales a definir al implementar: planificación, confirmada, realizada y cancelada. La lista final se cerrará junto con las reglas de transición.
+- Estados implementados: `planned`, `confirmed`, `completed` y `cancelled`. Transiciones: `planned` → `confirmed` o `cancelled`; `confirmed` → `completed` o `cancelled`; los estados finales no se reabren desde este módulo.
+- La categoría es texto libre para no imponer una clasificación institucional todavía no definida. La visibilidad admite `internal` y `public`; el valor `public` queda como dato de publicación futura y no publica por sí solo en la web.
+- Las notas internas sólo se incluyen en la respuesta para usuarios con permiso `activities.update` sobre el departamento real de la actividad.
+- El archivado es lógico (`archived_at`); no se borra físicamente la actividad.
+- El módulo backend implementa `GET /api/v1/admin/activities`, `POST /api/v1/admin/activities`, `GET /api/v1/admin/activities/:activityId`, `PATCH /api/v1/admin/activities/:activityId` y `DELETE /api/v1/admin/activities/:activityId` (archivado). No se añade migración incremental; la tabla se incluirá en el baseline PostgreSQL.
 - No se crea todavía una tabla de participantes: primero se confirma si se necesitan participantes con cuenta, invitados externos o ambos.
 
 ### 3.2 Calendario y recordatorios
@@ -185,7 +190,7 @@ El diagrama es conceptual; no sustituye las FK, restricciones ni cardinalidades 
 
 ## 5. Orden previsto de implementación
 
-1. **Actividades:** entidad y reglas de pertenencia departamental.
+1. **Actividades:** entidad, reglas de pertenencia departamental y API backend implementadas; pendiente integrar la interfaz administrativa.
 2. **Calendario:** eventos y recordatorios, reutilizando actividades y solicitudes sin confundir sus ciclos de vida.
 3. **Campañas:** campañas y relación con departamentos.
 4. **Contenidos:** contenidos, archivos, aprobaciones y publicaciones.

@@ -1,0 +1,45 @@
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { IsNull, Repository } from 'typeorm';
+import { User } from '../../auth/entities/user.entity';
+import { Department } from '../../authorization/entities/department.entity';
+import { Activity } from '../entities/activity.entity';
+
+@Injectable()
+export class ActivitiesRepository {
+  constructor(
+    @InjectRepository(Activity)
+    private readonly activities: Repository<Activity>,
+    @InjectRepository(Department)
+    private readonly departments: Repository<Department>,
+    @InjectRepository(User)
+    private readonly users: Repository<User>,
+  ) {}
+
+  list(): Promise<Activity[]> {
+    return this.activities.find({
+      where: { archivedAt: IsNull() },
+      relations: { department: true, createdBy: true, responsible: true },
+      order: { startAt: 'ASC', createdAt: 'DESC' },
+    });
+  }
+
+  findById(id: string): Promise<Activity | null> {
+    return this.activities.findOne({
+      where: { id, archivedAt: IsNull() },
+      relations: { department: true, createdBy: true, responsible: true },
+    });
+  }
+
+  findActiveDepartment(id: string): Promise<Department | null> {
+    return this.departments.findOne({ where: { id, isActive: true } });
+  }
+
+  findActiveUser(id: string): Promise<User | null> {
+    return this.users.findOne({ where: { id, isActive: true } });
+  }
+
+  save(activity: Activity): Promise<Activity> {
+    return this.activities.save(activity);
+  }
+}
