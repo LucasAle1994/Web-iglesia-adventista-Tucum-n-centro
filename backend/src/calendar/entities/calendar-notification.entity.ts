@@ -22,15 +22,15 @@ export class CalendarNotification {
   id!: string;
 
   @ManyToOne(() => User, { nullable: false, onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'recipient_user_id' })
+  @JoinColumn({ name: 'recipient_user_id', foreignKeyConstraintName: 'FK_calendar_notifications_recipient' })
   recipient!: User;
 
   @ManyToOne(() => CalendarEvent, { nullable: false, onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'calendar_event_id' })
+  @JoinColumn({ name: 'calendar_event_id', foreignKeyConstraintName: 'FK_calendar_notifications_event' })
   event!: CalendarEvent;
 
   @OneToOne(() => CalendarEventReminder, { nullable: false, onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'calendar_event_reminder_id' })
+  @JoinColumn({ name: 'calendar_event_reminder_id', foreignKeyConstraintName: 'FK_calendar_notifications_reminder' })
   reminder!: CalendarEventReminder;
 
   @Column({ type: 'varchar', length: 180 })
