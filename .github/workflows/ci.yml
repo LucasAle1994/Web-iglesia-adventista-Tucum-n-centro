@@ -36,22 +36,16 @@ jobs:
         with:
           node-version: 24.22.3
 
-      - name: Install frontend dependencies
+      - name: Update frontend lockfile and install dependencies
         run: |
-          if [ -f package-lock.json ]; then
-            npm ci --no-audit --no-fund
-          else
-            npm install --no-audit --no-fund
-          fi
+          npm install --package-lock-only --no-audit --no-fund
+          npm ci --no-audit --no-fund
         working-directory: frontend
 
-      - name: Install backend dependencies
+      - name: Update backend lockfile and install dependencies
         run: |
-          if [ -f package-lock.json ]; then
-            npm ci --no-audit --no-fund
-          else
-            npm install --no-audit --no-fund
-          fi
+          npm install --package-lock-only --no-audit --no-fund
+          npm ci --no-audit --no-fund
         working-directory: backend
 
       - name: Commit generated lockfiles on branch pushes
@@ -61,7 +55,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add frontend/package-lock.json backend/package-lock.json
           if ! git diff --cached --quiet; then
-            git commit -m "chore: add npm lockfiles"
+            git commit -m "chore: update npm lockfiles"
             git fetch origin "${{ github.ref_name }}"
             git rebase FETCH_HEAD
             git push origin "HEAD:${{ github.ref_name }}"
