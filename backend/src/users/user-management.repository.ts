@@ -176,7 +176,6 @@ export class UserManagementRepository {
         if (hasSystemAdminRole) {
           const activeAdministrators = await this.countActiveSystemAdministrators(manager);
           if (activeAdministrators <= 1) {
-            const { ConflictException } = await import('@nestjs/common');
             throw new ConflictException(
               'No se puede desactivar al último superadministrador activo.',
             );
@@ -337,7 +336,7 @@ export class UserManagementRepository {
   }
 
   private async writeAudit(
-    manager: import('typeorm').EntityManager,
+    manager: EntityManager,
     actorId: string,
     targetUserId: string,
     action: string,
