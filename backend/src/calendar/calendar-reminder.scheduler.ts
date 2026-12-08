@@ -35,6 +35,7 @@ export class CalendarReminderScheduler implements OnModuleInit, OnModuleDestroy 
           .createQueryBuilder('reminder')
           .innerJoinAndSelect('reminder.event', 'event')
           .innerJoinAndSelect('reminder.recipient', 'recipient')
+          .andWhere('recipient.isActive = true')
           .where('reminder.status = :status', { status: 'scheduled' })
           .andWhere('reminder.sentAt IS NULL')
           .andWhere('reminder.scheduledAt <= :now', { now })
