@@ -34,10 +34,7 @@ describe('DiffusionRequestsService', () => {
       save: vi.fn(async (request) => request),
       saveAttachments: vi.fn(async (items) => items),
       saveUpdate: vi.fn(async (update) => ({ ...update, createdAt: new Date() })),
-      saveRequestAndUpdate: vi.fn(async (request, update) => {
-        await repository.saveUpdate(update);
-        return request;
-      }),
+      saveRequestAndUpdate: vi.fn(async (request) => request),
     };
     authorization = {
       hasPermissions: vi.fn().mockResolvedValue(false),
