@@ -1,4 +1,5 @@
 import {
+  Check,
   Column,
   CreateDateColumn,
   Entity,
@@ -13,6 +14,7 @@ import { Permission } from './permission.entity';
 import { UserRoleAssignment } from './user-role-assignment.entity';
 
 @Entity({ name: 'roles' })
+@Check('CK_roles_scope_type', '"scope_type" IN (\'global\', \'department\', \'global_or_department\')')
 export class Role {
   @PrimaryColumn('uuid')
   id!: string;
