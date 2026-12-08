@@ -1,6 +1,8 @@
 import {
+  Check,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryColumn,
@@ -12,6 +14,10 @@ import { Role } from './role.entity';
 import { User } from '../../auth/entities/user.entity';
 
 @Entity({ name: 'user_role_assignments' })
+@Index('IDX_user_role_assignments_user_id', ['user'])
+@Index('IDX_user_role_assignments_department_id', ['department'])
+@Index('UQ_user_role_assignments_active_scope', { synchronize: false })
+@Check('CK_user_role_assignments_expiration', '"expires_at" IS NULL OR "expires_at" > "granted_at"')
 export class UserRoleAssignment {
   @PrimaryColumn('uuid')
   id!: string;
