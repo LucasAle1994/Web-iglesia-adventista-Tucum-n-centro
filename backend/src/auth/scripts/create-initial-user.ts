@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { randomUUID } from 'node:crypto';
+import { isEmail } from 'class-validator';
 import { AppModule } from '../../app.module';
 import { PasswordHasher } from '../security/password-hasher.service';
 import { UsersRepository } from '../repositories/users.repository';
@@ -9,9 +10,18 @@ async function createInitialUser(): Promise<void> {
   const displayName = process.env.INITIAL_USER_DISPLAY_NAME?.trim();
   const password = process.env.INITIAL_USER_PASSWORD;
 
-  if (!email || !displayName || !password || password.length < 14) {
+  if (
+    !email ||
+    !isEmail(email) ||
+    email.length > 320 ||
+    !displayName ||
+    displayName.length > 120 ||
+    !password ||
+    password.length < 14 ||
+    password.length > 128
+  ) {
     throw new Error(
-      'Definí INITIAL_USER_EMAIL, INITIAL_USER_DISPLAY_NAME e INITIAL_USER_PASSWORD (mínimo 14 caracteres).',
+      'Definí un email válido, un nombre de hasta 120 caracteres y una contraseña de 14 a 128 caracteres mediante INITIAL_USER_EMAIL, INITIAL_USER_DISPLAY_NAME e INITIAL_USER_PASSWORD.',
     );
   }
 
