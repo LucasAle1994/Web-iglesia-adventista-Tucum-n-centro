@@ -79,6 +79,23 @@ export class CalendarController {
     return this.calendar.archiveEvent(eventId, actor.id);
   }
 
+  @Get('notifications/mine')
+  @ApiOperation({ summary: 'Lista las notificaciones internas del usuario autenticado' })
+  @ApiOkResponse()
+  listMyNotifications(@CurrentUser() actor: NonNullable<AuthenticatedRequest['user']>) {
+    return this.calendar.listMyNotifications(actor.id);
+  }
+
+  @Patch('notifications/:notificationId/read')
+  @ApiOperation({ summary: 'Marca una notificación propia como leída' })
+  @ApiOkResponse()
+  markNotificationRead(
+    @Param('notificationId', new ParseUUIDPipe()) notificationId: string,
+    @CurrentUser() actor: NonNullable<AuthenticatedRequest['user']>,
+  ) {
+    return this.calendar.markNotificationRead(notificationId, actor.id);
+  }
+
   @Get('reminders/mine')
   @ApiOperation({ summary: 'Lista los recordatorios pendientes del usuario autenticado' })
   @ApiOkResponse()
