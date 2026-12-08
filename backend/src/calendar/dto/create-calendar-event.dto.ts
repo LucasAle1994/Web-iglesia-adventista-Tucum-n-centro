@@ -14,7 +14,7 @@ export class CreateCalendarEventDto {
   @ApiProperty({ example: 'Culto de acción de gracias' })
   @IsString()
   @MinLength(3)
-  @Matches(/\\S/)
+  @Matches(/\S/)
   @MaxLength(180)
   title!: string;
 
