@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const modules = [
   { title: "Departamentos", description: "Organización de áreas, responsables y equipos de trabajo.", status: "En preparación", icon: "▥" },
   { title: "Solicitudes de difusión", description: "Recepción, evaluación, asignación y seguimiento de pedidos.", status: "En preparación", icon: "↗" },
@@ -50,7 +52,7 @@ export default function AdminHomePage() {
           </div>
           <h3>Usuarios y permisos</h3>
           <p>Administración de cuentas, roles y responsabilidades de acceso.</p>
-          <a className="module-link" href="/admin/usuarios">Ir a usuarios <span aria-hidden="true">→</span></a>
+          <Link className="module-link" href="/admin/usuarios">Ir a usuarios <span aria-hidden="true">→</span></Link>
         </article>
       </div>
 
