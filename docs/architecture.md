@@ -1,57 +1,65 @@
-# Arquitectura inicial
+# Arquitectura técnica
 
-## 1. Organización
+## Organización del repositorio
 
-Se adopta un monorepositorio con dos aplicaciones independientes:
+Monorepositorio con dos aplicaciones independientes y npm como único gestor de paquetes. Cada aplicación tiene dependencias y lockfile propios.
 
-- `frontend/`: Next.js para el sitio público y el panel privado.
-- `backend/`: NestJS como API HTTP.
-- `docs/`: decisiones y documentación técnica.
+- `frontend/`: Next.js App Router, React, TypeScript y Tailwind CSS.
+- `backend/`: NestJS, PostgreSQL, TypeORM y Swagger.
+- `docs/`: documentación técnica y decisiones.
 
-Cada aplicación mantiene sus propias dependencias, scripts y configuración. No se incorpora un gestor de monorepo adicional en esta etapa para evitar complejidad sin una necesidad demostrada.
+No se incorpora Turbo, Nx ni otro orquestador hasta que el flujo de trabajo lo justifique.
 
-## 2. Backend
+## Versiones base
 
-Los módulos se organizarán por dominio. Cuando corresponda, cada módulo contendrá:
+Versiones estables elegidas para el inicio del proyecto (diciembre de 2026):
 
-- Controllers: recepción HTTP, validación de transporte y delegación.
+- Node.js 24 como versión mínima de desarrollo, definida en `.nvmrc`.
+- Next.js 16.5.1 y React 19.3.1.
+- Tailwind CSS 4.3.5.
+- NestJS 12.6.3.
+- TypeORM 0.3.31 y PostgreSQL mediante `pg`.
+
+Se prioriza compatibilidad y estabilidad de las herramientas del ecosistema antes que adoptar una versión mayor recién publicada de un paquete auxiliar. Las versiones exactas quedan registradas en los manifiestos y lockfiles.
+
+## Backend
+
+Los módulos se organizan por dominio. Cuando corresponda, cada módulo contendrá:
+
+- Controllers: HTTP, validación de transporte y delegación.
 - Services: reglas y casos de uso.
 - Repositories: consultas y persistencia.
 - DTOs: contratos de entrada y salida.
 - Entities: modelo persistente.
 
-Los services no ejecutarán consultas TypeORM directamente. Los repositories no contendrán reglas de negocio.
+No se realizan consultas TypeORM desde controllers o services. No se colocan reglas de negocio en repositories ni se exponen entidades persistentes directamente como respuestas.
 
-## 3. Frontend
+La API utiliza el prefijo `/api/v1`, validación global con `ValidationPipe`, configuración de entorno validada, Helmet, CORS explícito y documentación OpenAPI. Las migraciones son el mecanismo de evolución del esquema. `synchronize` permanece desactivado.
 
-Las rutas se separarán en grupos públicos y administrativos. Las funcionalidades vivirán en módulos dentro de `features/`; las páginas compondrán pantallas y delegarán la lógica reutilizable a componentes, hooks y servicios.
+## Frontend
 
-## 4. Persistencia
+Las rutas viven en App Router. La estructura se separará por grupos públicos y administrativos cuando se implementen esas pantallas. Las funcionalidades se organizan en `features/`; los componentes compartidos, en `components/`; y el acceso HTTP, en `lib/`.
 
-PostgreSQL será la base relacional. TypeORM se utilizará desde el backend. La estrategia de migraciones, restricciones, índices y relaciones se definirá junto con cada modelo; no se habilitará sincronización automática de esquema en producción.
+Las páginas componen pantallas. La lógica reutilizable pertenece a hooks, servicios o módulos de dominio, no a componentes de página gigantes.
 
-## 5. Seguridad
+## Seguridad y privacidad
 
-- Configuración sensible mediante variables de entorno.
-- Validación de entradas en el backend.
-- Autenticación y autorización centralizadas.
-- Cookies httpOnly cuando se implemente la sesión web.
-- Acceso mínimo necesario a información sensible.
-- Los datos de oración y acompañamiento requerirán controles específicos antes de habilitar formularios públicos.
+- Secretos únicamente en variables de entorno; nunca en el repositorio.
+- Validación de entradas en la API.
+- Autenticación, sesiones y autorización centralizadas antes de habilitar el panel.
+- Cookies `httpOnly`, `secure` en producción y política `sameSite` adecuada cuando se implemente sesión web.
+- Acceso mínimo necesario a datos sensibles.
+- Los pedidos de oración y datos de acompañamiento requieren permisos, retención y controles específicos.
+- No se publicará contenido institucional sin aprobación.
 
-## 6. Contenido institucional
+## Estado / decisiones pendientes
 
-No se incorporará información doctrinal, histórica, nombres, ubicaciones, horarios, fotografías ni datos de contacto sin confirmación del responsable institucional y, cuando corresponda, revisión pastoral.
+- Modelo de usuarios, roles y permisos.
+- Estrategia de sesiones y protección CSRF.
+- Primeras entidades de dominio y migraciones.
+- Proveedor de PostgreSQL, backups y recuperación.
+- Política de retención de datos sensibles.
+- Contratos definitivos de formularios y módulos.
+- Despliegue, dominios y almacenamiento de medios.
 
-## 7. Despliegue e infraestructura
-
-La infraestructura de API y PostgreSQL queda pendiente de una evaluación de costo, seguridad, backups y mantenimiento. El frontend podrá desplegarse en Vercel una vez definidos los entornos y dominios.
-
-## 8. Decisiones pendientes
-
-- Versiones concretas de Node.js, Next.js y NestJS.
-- Estrategia de autenticación y sesiones.
-- Proveedor de PostgreSQL y backend.
-- Política de backups y recuperación.
-- Contratos de API y estrategia de versionado.
-- Política de retención y acceso a datos sensibles.
+No se debe construir funcionalidad operativa antes de revisar el requerimiento, el modelo y sus permisos.

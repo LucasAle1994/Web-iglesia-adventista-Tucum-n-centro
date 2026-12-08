@@ -1,0 +1,13 @@
+import * as Joi from 'joi';
+
+export const environmentValidationSchema = Joi.object({
+  NODE_ENV: Joi.string()
+    .valid('development', 'test', 'production')
+    .default('development'),
+  PORT: Joi.number().port().default(3000),
+  DATABASE_URL: Joi.string()
+    .uri({ scheme: ['postgres', 'postgresql'] })
+    .required(),
+  CORS_ORIGIN: Joi.string().min(1).default('http://localhost:3001'),
+  SWAGGER_ENABLED: Joi.boolean().default(false),
+});

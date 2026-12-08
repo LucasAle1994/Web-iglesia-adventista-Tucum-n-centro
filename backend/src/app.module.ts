@@ -1,0 +1,33 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { environmentValidationSchema } from './config/environment-validation.schema';
+import { HealthModule } from './health/health.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validationSchema: environmentValidationSchema,
+      validationOptions: { abortEarly: false, allowUnknown: true },
+    }),
+    TypeOrmModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        type: 'postgres' as const,
+        url: config.getOrThrow<string>('DATABASE_URL'),
+        autoLoadEntities: true,
+        synchronize: false,
+        logging:
+          config.get<string>('NODE_ENV') === 'development'
+            ? ['warn', 'error']
+            : ['error'],
+        retryAttempts: 5,
+        retryDelay: 3000,
+      }),
+    }),
+    HealthModule,
+  ],
+})
+export class AppModule {}
