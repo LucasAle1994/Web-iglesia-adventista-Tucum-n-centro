@@ -25,6 +25,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AssignDiffusionRequestDto } from './dto/assign-diffusion-request.dto';
 import { CreateDiffusionRequestDto } from './dto/create-diffusion-request.dto';
 import { UpdateDiffusionRequestStatusDto } from './dto/update-diffusion-request-status.dto';
+import { CreateDiffusionRequestUpdateDto } from './dto/create-diffusion-request-update.dto';
 import { DiffusionRequestsService } from './diffusion-requests.service';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import type { UploadedDiffusionFile } from './uploaded-diffusion-file.type';
@@ -112,6 +113,17 @@ export class DiffusionRequestsController {
     @CurrentUser() actor: NonNullable<AuthenticatedRequest['user']>,
   ) {
     return this.requests.assign(requestId, dto.userId, actor.id);
+  }
+
+  @Post(':requestId/updates')
+  @ApiOperation({ summary: 'Agrega una observación interna al seguimiento de una solicitud' })
+  @ApiCreatedResponse({ description: 'Observación registrada.' })
+  addUpdate(
+    @Param('requestId', new ParseUUIDPipe()) requestId: string,
+    @Body() dto: CreateDiffusionRequestUpdateDto,
+    @CurrentUser() actor: NonNullable<AuthenticatedRequest['user']>,
+  ) {
+    return this.requests.addUpdate(requestId, dto, actor.id);
   }
 
   @Patch(':requestId/status')

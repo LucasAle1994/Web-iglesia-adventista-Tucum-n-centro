@@ -14,6 +14,7 @@ import { Department } from '../../authorization/entities/department.entity';
 import { DiffusionRequestStatus } from '../enums/diffusion-request-status.enum';
 import { DiffusionRequestType } from '../enums/diffusion-request-type.enum';
 import { DiffusionRequestAttachment } from './diffusion-request-attachment.entity';
+import { DiffusionRequestUpdate } from './diffusion-request-update.entity';
 
 @Entity({ name: 'diffusion_requests' })
 @Check('CK_diffusion_requests_status', '"status" IN (\'submitted\', \'reviewing\', \'in_progress\', \'needs_information\', \'completed\', \'rejected\')')
@@ -91,6 +92,9 @@ export class DiffusionRequest {
 
   @OneToMany(() => DiffusionRequestAttachment, (attachment) => attachment.request)
   attachments!: DiffusionRequestAttachment[];
+
+  @OneToMany(() => DiffusionRequestUpdate, (update) => update.request)
+  updates!: DiffusionRequestUpdate[];
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;

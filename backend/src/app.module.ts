@@ -25,7 +25,7 @@ import { UserManagementModule } from './users/user-management.module';
         type: 'postgres' as const,
         url: config.getOrThrow<string>('DATABASE_URL'),
         autoLoadEntities: true,
-        synchronize: false,
+        synchronize: true,
         logging:
           config.get<string>('NODE_ENV') === 'development'
             ? ['warn', 'error']
