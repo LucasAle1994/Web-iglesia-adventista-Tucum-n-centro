@@ -6,7 +6,7 @@ import { ApiError, apiRequest } from "@/lib/api-client";
 
 type ActivityStatus = "planned" | "confirmed" | "completed" | "cancelled";
 type ActivityVisibility = "internal" | "public";
-interface DepartmentOption { id: string; name: string; isActive: boolean }
+interface DepartmentOption { id: string; name: string }
 interface Activity {
   id: string;
   department: { id: string; name: string };
@@ -112,8 +112,8 @@ export default function ActivitiesPage() {
       })
       .finally(() => { if (active) setLoading(false); });
 
-    apiRequest<DepartmentOption[]>("admin/department-directory")
-      .then((result) => { if (active) setDepartments(result.filter((department) => department.isActive)); })
+    apiRequest<DepartmentOption[]>("admin/activities/departments")
+      .then((result) => { if (active) setDepartments(result); })
       .catch(() => { if (active) setDepartments([]); });
 
     return () => { active = false; };
