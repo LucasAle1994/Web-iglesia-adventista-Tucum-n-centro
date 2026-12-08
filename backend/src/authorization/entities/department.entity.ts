@@ -1,7 +1,8 @@
-import { Column, CreateDateColumn, Entity, OneToMany, PrimaryColumn, UpdateDateColumn } from 'typeorm';
+import { Check, Column, CreateDateColumn, Entity, OneToMany, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 import { UserRoleAssignment } from './user-role-assignment.entity';
 
 @Entity({ name: 'departments' })
+@Check('CK_departments_code_not_empty', 'length(trim("code")) > 0')
 export class Department {
   @PrimaryColumn('uuid')
   id!: string;
