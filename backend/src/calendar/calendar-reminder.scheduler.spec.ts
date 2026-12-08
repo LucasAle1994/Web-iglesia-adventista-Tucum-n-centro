@@ -19,7 +19,7 @@ describe('CalendarReminderScheduler', () => {
         title: 'Campaña de salud',
         startsAt: new Date('2027-04-10T12:00:00.000Z'),
       } as CalendarEventReminder['event'],
-      recipient: { id: 'user-id' } as CalendarEventReminder['recipient'],
+      recipient: { id: 'user-id', isActive: true } as CalendarEventReminder['recipient'],
       scheduledAt: new Date('2027-04-10T10:00:00.000Z'),
       status: 'scheduled',
       cancelledAt: null,
@@ -57,10 +57,16 @@ describe('CalendarReminderScheduler', () => {
     scheduler = new CalendarReminderScheduler(dataSource as unknown as DataSource);
   });
 
-  it('creates one internal notification and marks the due reminder as sent atomically', async () => {
+  it('filters inactive recipients without replacing the condition when adding reminder criteria', async () => {
     const now = new Date('2027-04-10T10:00:00.000Z');
     await expect(scheduler.processDueReminders(now)).resolves.toBe(1);
 
+    expect(queryBuilder.where).toHaveBeenCalledOnce();
+    expect(queryBuilder.where).toHaveBeenCalledWith('recipient.isActive = true');
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+      'reminder.status = :status',
+      { status: 'scheduled' },
+    );
     expect(queryBuilder.setLock).toHaveBeenCalledWith('pessimistic_write');
     expect(queryBuilder.setOnLocked).toHaveBeenCalledWith('skip_locked');
     expect(notificationRepository.create).toHaveBeenCalledWith(expect.objectContaining({

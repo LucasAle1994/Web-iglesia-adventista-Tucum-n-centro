@@ -15,6 +15,17 @@ interface DiffusionRequest {
   description: string;
   requestType: RequestType;
   desiredDate: string | null;
+  objective: string;
+  contactName: string;
+  contactPhone: string;
+  contactEmail: string;
+  eventDate: string;
+  eventTime: string | null;
+  location: string;
+  targetAudience: string;
+  openToPublic: boolean;
+  publicationText: string | null;
+  requiredInformation: string | null;
   status: RequestStatus;
   createdBy: { id: string; displayName: string };
   assignedTo: { id: string; displayName: string } | null;
@@ -22,9 +33,23 @@ interface DiffusionRequest {
   updatedAt: string;
   canAssign: boolean;
   canUpdateStatus: boolean;
+  attachments: { id: string; originalName: string; mimeType: string; fileSize: number; secureUrl: string; createdAt: string }[];
+  updates?: { id: string; type: 'note' | 'status_changed' | 'assigned'; message: string; previousStatus: RequestStatus | null; newStatus: RequestStatus | null; createdBy: { id: string; displayName: string }; createdAt: string }[];
+  canAddUpdate: boolean;
 }
-type RequestForm = { departmentId: string; title: string; description: string; requestType: RequestType; desiredDate: string };
-const emptyForm: RequestForm = { departmentId: "", title: "", description: "", requestType: "social_media", desiredDate: "" };
+type RequestForm = {
+  departmentId: string; title: string; description: string; objective: string;
+  contactName: string; contactPhone: string; contactEmail: string;
+  eventDate: string; eventTime: string; location: string; targetAudience: string;
+  openToPublic: boolean; publicationText: string; requiredInformation: string;
+  requestType: RequestType; desiredDate: string;
+};
+const emptyForm: RequestForm = {
+  departmentId: "", title: "", description: "", objective: "",
+  contactName: "", contactPhone: "", contactEmail: "", eventDate: "", eventTime: "",
+  location: "", targetAudience: "", openToPublic: false, publicationText: "",
+  requiredInformation: "", requestType: "social_media", desiredDate: "",
+};
 
 const statusLabels: Record<RequestStatus, string> = {
   submitted: "Recibida",
@@ -65,6 +90,9 @@ export default function DiffusionRequestsPage() {
   const [notice, setNotice] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState<RequestForm>(emptyForm);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [pendingUploadRequestId, setPendingUploadRequestId] = useState<string | null>(null);
+  const [updateDrafts, setUpdateDrafts] = useState<Record<string, string>>({});
 
   async function loadRequests() {
     try {
@@ -114,23 +142,57 @@ export default function DiffusionRequestsPage() {
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true); setError(""); setNotice("");
+    let requestWasCreated = Boolean(pendingUploadRequestId);
     try {
-      await apiRequest<DiffusionRequest>("admin/diffusion-requests", {
+      let createdRequestId = pendingUploadRequestId;
+      if (!createdRequestId) {
+        const created = await apiRequest<DiffusionRequest>("admin/diffusion-requests", {
         method: "POST",
         body: JSON.stringify({
           departmentId: form.departmentId,
           title: form.title.trim(),
           description: form.description.trim(),
+          objective: form.objective.trim(),
+          contactName: form.contactName.trim(),
+          contactPhone: form.contactPhone.trim(),
+          contactEmail: form.contactEmail.trim(),
+          eventDate: form.eventDate,
+          eventTime: form.eventTime || undefined,
+          location: form.location.trim(),
+          targetAudience: form.targetAudience.trim(),
+          openToPublic: form.openToPublic,
+          publicationText: form.publicationText.trim() || undefined,
+          requiredInformation: form.requiredInformation.trim() || undefined,
           requestType: form.requestType,
           desiredDate: form.desiredDate || undefined,
         }),
-      });
+        });
+        createdRequestId = created.id;
+        requestWasCreated = true;
+        setPendingUploadRequestId(created.id);
+      }
+
+      if (selectedFiles.length > 0) {
+        const payload = new FormData();
+        selectedFiles.forEach((file) => payload.append("files", file));
+        await apiRequest("admin/diffusion-requests/" + createdRequestId + "/attachments", {
+          method: "POST",
+          body: payload,
+        });
+      }
+
+      setPendingUploadRequestId(null);
+      setSelectedFiles([]);
       setModalOpen(false);
       setForm(emptyForm);
-      setNotice("La solicitud fue enviada a Comunicaciones.");
+      setNotice("La solicitud y sus adjuntos fueron enviados a Comunicaciones.");
       await loadRequests();
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : "No se pudo enviar la solicitud.");
+      if (requestWasCreated) {
+        setError("La solicitud ya fue creada, pero no se pudieron cargar los adjuntos. Corregí el problema y volvé a intentar; no se duplicará la solicitud.");
+      } else {
+        setError(cause instanceof ApiError ? cause.message : "No se pudo enviar la solicitud.");
+      }
     } finally { setSaving(false); }
   }
 
@@ -159,6 +221,22 @@ export default function DiffusionRequestsPage() {
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : "No se pudo actualizar el estado.");
     } finally { setBusyId(""); }
+  }
+
+  async function addObservation(requestId: string) {
+    const message = (updateDrafts[requestId] ?? '').trim();
+    if (!message) return;
+    setBusyId(requestId); setError(''); setNotice('');
+    try {
+      await apiRequest('admin/diffusion-requests/' + requestId + '/updates', {
+        method: 'POST', body: JSON.stringify({ message }),
+      });
+      setUpdateDrafts((current) => ({ ...current, [requestId]: '' }));
+      setNotice('La observación quedó registrada en el seguimiento.');
+      await loadRequests();
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.message : 'No se pudo guardar la observación.');
+    } finally { setBusyId(''); }
   }
 
   return (
@@ -211,10 +289,43 @@ export default function DiffusionRequestsPage() {
                   <h3>{item.title}</h3>
                   <p className="request-description">{item.description}</p>
                   <div className="request-meta">
+                    <span>{item.openToPublic ? "Abierta al público externo" : "Actividad interna de la iglesia"}</span>
+                    <span>Actividad: {new Date(`${item.eventDate}T12:00:00`).toLocaleDateString("es-AR")}{item.eventTime ? ` · ${item.eventTime}` : ""}</span>
+                    <span>Lugar: {item.location}</span>
+                    <span>Responsable: {item.contactName} · {item.contactPhone}</span>
+                    <span>Objetivo: {item.objective}</span>
                     <span>{typeLabels[item.requestType]}</span>
                     <span>Solicitó: {item.createdBy.displayName}</span>
                     {item.desiredDate && <span>Fecha solicitada: {new Date(`${item.desiredDate}T12:00:00`).toLocaleDateString("es-AR")}</span>}
                   </div>
+                  {item.attachments?.length > 0 && (
+                    <div className="request-meta">
+                      <strong>Archivos adjuntos</strong>
+                      {item.attachments.map((attachment) => (
+                        <a key={attachment.id} href={attachment.secureUrl} target="_blank" rel="noreferrer">
+                          {attachment.originalName}
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                  {item.updates && item.updates.length > 0 && (
+                    <div className="request-meta request-history">
+                      <strong>Historial de seguimiento</strong>
+                      {item.updates.map((update) => (
+                        <div key={update.id}>
+                          <span><strong>{update.createdBy.displayName}</strong> · {new Date(update.createdAt).toLocaleString('es-AR')}</span>
+                          <p>{update.message}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {item.canAddUpdate && !['completed', 'rejected'].includes(item.status) && (
+                    <div className="request-observation">
+                      <label htmlFor={'observation-' + item.id}>Agregar observación interna</label>
+                      <textarea id={'observation-' + item.id} rows={2} maxLength={3000} value={updateDrafts[item.id] ?? ''} onChange={(event) => setUpdateDrafts((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="Dejá constancia de avances, pedidos de información o acuerdos..." />
+                      <button className="button button-secondary" type="button" disabled={busyId === item.id || !(updateDrafts[item.id] ?? '').trim()} onClick={() => void addObservation(item.id)}>{busyId === item.id ? 'Guardando…' : 'Guardar observación'}</button>
+                    </div>
+                  )}
                   <div className="request-actions">
                     {item.canAssign && (
                       <label>Responsable
@@ -250,17 +361,68 @@ export default function DiffusionRequestsPage() {
         <section className="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="request-modal-title">
           <div className="modal-heading">
             <div><p className="overline">NUEVO PEDIDO</p><h2 id="request-modal-title">Solicitud de difusión</h2><p className="modal-subtitle">Completá la información para que Comunicaciones pueda evaluar y organizar el trabajo.</p></div>
-            <button className="modal-close" onClick={() => setModalOpen(false)} disabled={saving} aria-label="Cerrar">×</button>
+            <button className="modal-close" onClick={() => setModalOpen(false)} disabled={saving || Boolean(pendingUploadRequestId)} aria-label="Cerrar">×</button>
           </div>
           <form className="modal-form request-form" onSubmit={handleCreate}>
             <label htmlFor="request-department">Departamento solicitante</label>
             <select id="request-department" required value={form.departmentId} onChange={(event) => setForm({ ...form, departmentId: event.target.value })}>
               {departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
             </select>
+            <h3>Datos del responsable</h3>
+            <div className="request-form-grid">
+              <div><label htmlFor="request-contact-name">Nombre del responsable</label><input id="request-contact-name" required maxLength={120} value={form.contactName} onChange={(event) => setForm({ ...form, contactName: event.target.value })} /></div>
+              <div><label htmlFor="request-contact-phone">Teléfono</label><input id="request-contact-phone" required maxLength={40} value={form.contactPhone} onChange={(event) => setForm({ ...form, contactPhone: event.target.value })} /></div>
+            </div>
+            <label htmlFor="request-contact-email">Correo electrónico</label>
+            <input id="request-contact-email" type="email" required maxLength={320} value={form.contactEmail} onChange={(event) => setForm({ ...form, contactEmail: event.target.value })} />
+            <h3>Información de la actividad</h3>
             <label htmlFor="request-title">Título del pedido</label>
             <input id="request-title" required minLength={4} maxLength={160} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="Ej. Anuncio del programa especial" />
             <label htmlFor="request-description">¿Qué necesitás comunicar?</label>
             <textarea id="request-description" required minLength={10} maxLength={5000} rows={4} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="Contanos el objetivo, los datos importantes y el público al que está dirigido." />
+            <label htmlFor="request-objective">Objetivo de la actividad</label>
+            <textarea id="request-objective" required minLength={5} maxLength={2000} rows={2} value={form.objective} onChange={(event) => setForm({ ...form, objective: event.target.value })} />
+            <div className="request-form-grid">
+              <div><label htmlFor="request-event-date">Fecha de la actividad</label><input id="request-event-date" type="date" required value={form.eventDate} onChange={(event) => setForm({ ...form, eventDate: event.target.value })} /></div>
+              <div><label htmlFor="request-event-time">Horario</label><input id="request-event-time" type="time" value={form.eventTime} onChange={(event) => setForm({ ...form, eventTime: event.target.value })} /></div>
+            </div>
+            <label htmlFor="request-location">Lugar</label>
+            <input id="request-location" required maxLength={240} value={form.location} onChange={(event) => setForm({ ...form, location: event.target.value })} />
+            <label htmlFor="request-audience">Público al que está dirigida</label>
+            <input id="request-audience" required maxLength={500} value={form.targetAudience} onChange={(event) => setForm({ ...form, targetAudience: event.target.value })} />
+            <label className="request-public-toggle"><input type="checkbox" checked={form.openToPublic} onChange={(event) => setForm({ ...form, openToPublic: event.target.checked })} /> ¿Está abierta a personas que no pertenecen a la iglesia?</label>
+            <h3>Material para difusión</h3>
+            <label htmlFor="request-publication-text">Texto que desean publicar</label>
+            <textarea id="request-publication-text" rows={3} maxLength={3000} value={form.publicationText} onChange={(event) => setForm({ ...form, publicationText: event.target.value })} />
+            <label htmlFor="request-required-info">Información que debe aparecer obligatoriamente</label>
+            <textarea id="request-required-info" rows={2} maxLength={2000} value={form.requiredInformation} onChange={(event) => setForm({ ...form, requiredInformation: event.target.value })} />
+            <label htmlFor="request-attachments">Fotografías, diseños o documentos (hasta 10 archivos)</label>
+            <input
+              id="request-attachments"
+              type="file"
+              multiple
+              accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
+              disabled={saving}
+              onChange={(event) => {
+                const files = Array.from(event.target.files ?? []);
+                if (files.length > 10 || files.some((file) => file.size > 10 * 1024 * 1024)) {
+                  setError("Podés seleccionar hasta 10 archivos y cada uno debe pesar como máximo 10 MB.");
+                  event.currentTarget.value = "";
+                  setSelectedFiles([]);
+                  return;
+                }
+                setError("");
+                setSelectedFiles(files);
+              }}
+            />
+            <p className="form-hint">
+              Formatos permitidos: JPG, PNG, WebP y PDF. Máximo 10 MB por archivo.
+              Los videos se coordinan directamente por WhatsApp.
+              {selectedFiles.length > 0 ? ` ${selectedFiles.length} archivo(s) seleccionado(s).` : ""}
+            </p>
+            {pendingUploadRequestId && (
+              <p className="form-hint">La solicitud ya está registrada. Al volver a enviar se intentará cargar únicamente los adjuntos pendientes.</p>
+            )}
             <div className="request-form-grid">
               <div><label htmlFor="request-type">Tipo de trabajo</label><select id="request-type" value={form.requestType} onChange={(event) => setForm({ ...form, requestType: event.target.value as RequestType })}>
                 {Object.entries(typeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -269,8 +431,8 @@ export default function DiffusionRequestsPage() {
             </div>
             {error && <p className="form-error" role="alert">{error}</p>}
             <div className="modal-actions">
-              <button type="button" className="button button-secondary" onClick={() => setModalOpen(false)} disabled={saving}>Cancelar</button>
-              <button className="button button-primary" disabled={saving || !form.departmentId}>{saving ? "Enviando…" : "Enviar solicitud"}</button>
+              <button type="button" className="button button-secondary" onClick={() => setModalOpen(false)} disabled={saving || Boolean(pendingUploadRequestId)}>Cancelar</button>
+              <button className="button button-primary" disabled={saving || !form.departmentId}>{saving ? "Enviando…" : pendingUploadRequestId ? "Reintentar carga de adjuntos" : "Enviar solicitud"}</button>
             </div>
           </form>
         </section>

@@ -19,4 +19,7 @@ export const environmentValidationSchema = Joi.object({
     .min(32)
     .invalid('REPLACE_WITH_A_DIFFERENT_RANDOM_SECRET_OF_AT_LEAST_32_CHARACTERS')
     .required(),
+  CLOUDINARY_CLOUD_NAME: Joi.string().trim().optional(),
+  CLOUDINARY_API_KEY: Joi.string().trim().optional(),
+  CLOUDINARY_API_SECRET: Joi.string().trim().optional(),
 });

@@ -22,6 +22,20 @@ jobs:
   validate:
     name: Install, lint, test and build
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: iglesia_comunicaciones_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d iglesia_comunicaciones_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Configure Git object format
         run: git config --global init.defaultObjectFormat sha256
@@ -71,6 +85,20 @@ jobs:
           NEXT_TELEMETRY_DISABLED: 1
           NEXT_PUBLIC_API_URL: http://localhost:3000/api/v1
 
+      - name: Validate PostgreSQL migrations and schema parity
+        run: |
+          npm run migration:run
+          schema_output="$(FORCE_COLOR=0 NO_COLOR=1 npm run schema:log --silent 2>&1)"
+          printf '%s\n' "$schema_output"
+          if printf '%s\n' "$schema_output" | grep -Eiq '(CREATE[[:space:]]+TABLE|ALTER[[:space:]]+TABLE|DROP[[:space:]]+TABLE|CREATE[[:space:]]+(UNIQUE[[:space:]]+)?INDEX|DROP[[:space:]]+INDEX|ADD[[:space:]]+CONSTRAINT|DROP[[:space:]]+CONSTRAINT|RENAME[[:space:]]+TO|TRUNCATE[[:space:]]+TABLE)'; then
+            echo "Entity metadata differs from the migrated PostgreSQL schema."
+            exit 1
+          fi
+          echo "All migrations applied and entity metadata matches PostgreSQL."
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/iglesia_comunicaciones_test
+
       - name: Validate backend
         run: |
           npm run lint
@@ -78,3 +106,38 @@ jobs:
           npm test
           npm run build
         working-directory: backend
+
+      - name: Smoke test API startup with temporary synchronize enabled
+        run: |
+          node dist/main > /tmp/iglesia-backend.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:3000/api/v1/health; then
+              curl --fail --silent http://127.0.0.1:3000/api/docs-json > /tmp/iglesia-swagger.json
+              grep -q 'access_token' /tmp/iglesia-swagger.json
+              grep -q 'CreateDiffusionRequestDto' /tmp/iglesia-swagger.json
+              echo "Swagger document generated with cookie auth and diffusion DTO schemas."
+              echo "API started and health endpoint responded."
+              FORCE_COLOR=0 NO_COLOR=1 npm run schema:log --silent > /tmp/iglesia-schema-after-start.log 2>&1
+              if grep -Eiq '(CREATE[[:space:]]+TABLE|ALTER[[:space:]]+TABLE|DROP[[:space:]]+TABLE|CREATE[[:space:]]+(UNIQUE[[:space:]]+)?INDEX|DROP[[:space:]]+INDEX|ADD[[:space:]]+CONSTRAINT|DROP[[:space:]]+CONSTRAINT|RENAME[[:space:]]+TO|TRUNCATE[[:space:]]+TABLE)' /tmp/iglesia-schema-after-start.log; then
+                cat /tmp/iglesia-schema-after-start.log
+                echo "synchronize changed the migrated schema unexpectedly."
+                exit 1
+              fi
+              echo "Runtime synchronize did not change the migrated schema."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/iglesia-backend.log
+          exit 1
+        working-directory: backend
+        env:
+          NODE_ENV: test
+          PORT: 3000
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/iglesia_comunicaciones_test
+          AUTH_ACCESS_TOKEN_SECRET: ci-access-secret-with-at-least-32-characters
+          AUTH_REFRESH_TOKEN_SECRET: ci-refresh-secret-different-and-over-32-characters
+          CORS_ORIGIN: http://localhost:3001
+          SWAGGER_ENABLED: true

@@ -13,6 +13,9 @@ describe('DiffusionRequestsService', () => {
     findActiveUser: ReturnType<typeof vi.fn>;
     listAssignableUsers: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
+    saveAttachments: ReturnType<typeof vi.fn>;
+    saveUpdate: ReturnType<typeof vi.fn>;
+    saveRequestAndUpdate: ReturnType<typeof vi.fn>;
   };
   let authorization: {
     hasPermissions: ReturnType<typeof vi.fn>;
@@ -29,6 +32,9 @@ describe('DiffusionRequestsService', () => {
       findActiveUser: vi.fn(),
       listAssignableUsers: vi.fn(),
       save: vi.fn(async (request) => request),
+      saveAttachments: vi.fn(async (items) => items),
+      saveUpdate: vi.fn(async (update) => ({ ...update, createdAt: new Date() })),
+      saveRequestAndUpdate: vi.fn(async (request) => request),
     };
     authorization = {
       hasPermissions: vi.fn().mockResolvedValue(false),
@@ -37,6 +43,7 @@ describe('DiffusionRequestsService', () => {
     service = new DiffusionRequestsService(
       repository as unknown as DiffusionRequestsRepository,
       authorization as unknown as AuthorizationService,
+      { upload: vi.fn(), delete: vi.fn() } as never,
     );
   });
 
@@ -64,6 +71,14 @@ describe('DiffusionRequestsService', () => {
       departmentId: department.id,
       title: saved.title,
       description: saved.description,
+      objective: 'Acercar a los jóvenes de la comunidad.',
+      contactName: 'María Pérez',
+      contactPhone: '+54 381 555 1234',
+      contactEmail: 'maria@example.com',
+      eventDate: '2027-01-20',
+      location: 'Iglesia Tucumán Centro',
+      targetAudience: 'Jóvenes y adolescentes',
+      openToPublic: true,
       requestType: 'social_media' as never,
     }, 'user-1');
 
@@ -104,6 +119,37 @@ describe('DiffusionRequestsService', () => {
     expect(authorization.assertPermissions).toHaveBeenCalledWith(
       'worker-1',
       ['diffusion_requests.update_status'],
+    );
+  });
+
+
+  it('records a status transition in the request history', async () => {
+    const request = {
+      id: 'request-history-1',
+      department: { id: 'department-1', name: 'Música' },
+      createdBy: { id: 'manager-1', displayName: 'Responsable' },
+      assignedTo: { id: 'worker-1', displayName: 'Colaborador' },
+      title: 'Pieza para redes',
+      description: 'Descripción',
+      requestType: 'social_media',
+      desiredDate: null,
+      status: DiffusionRequestStatus.REVIEWING,
+      communicationsNotes: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    repository.findById.mockResolvedValue(request);
+    repository.save.mockImplementation(async (value) => value);
+
+    await service.updateStatus(request.id, DiffusionRequestStatus.IN_PROGRESS, 'worker-1');
+
+    expect(repository.saveRequestAndUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ status: DiffusionRequestStatus.IN_PROGRESS }),
+      expect.objectContaining({
+        type: 'status_changed',
+        previousStatus: DiffusionRequestStatus.REVIEWING,
+        newStatus: DiffusionRequestStatus.IN_PROGRESS,
+      }),
     );
   });
 

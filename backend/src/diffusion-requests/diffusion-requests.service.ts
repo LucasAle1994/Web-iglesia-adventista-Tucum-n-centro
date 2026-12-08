@@ -9,6 +9,11 @@ import { User } from '../auth/entities/user.entity';
 import { AuthorizationService } from '../authorization/authorization.service';
 import { CreateDiffusionRequestDto } from './dto/create-diffusion-request.dto';
 import { DiffusionRequest } from './entities/diffusion-request.entity';
+import { DiffusionRequestAttachment } from './entities/diffusion-request-attachment.entity';
+import { DiffusionRequestUpdate } from './entities/diffusion-request-update.entity';
+import { CreateDiffusionRequestUpdateDto } from './dto/create-diffusion-request-update.dto';
+import { CloudinaryStorageService } from '../storage/cloudinary-storage.service';
+import type { UploadedDiffusionFile } from './uploaded-diffusion-file.type';
 import { DiffusionRequestStatus } from './enums/diffusion-request-status.enum';
 import { DiffusionRequestsRepository } from './diffusion-requests.repository';
 
@@ -17,6 +22,7 @@ export class DiffusionRequestsService {
   constructor(
     private readonly repository: DiffusionRequestsRepository,
     private readonly authorization: AuthorizationService,
+    private readonly storage: CloudinaryStorageService,
   ) {}
 
   async list(actorId: string) {
@@ -116,6 +122,17 @@ export class DiffusionRequestsService {
       assignedTo: null,
       title: dto.title.trim(),
       description: dto.description.trim(),
+      objective: dto.objective.trim(),
+      contactName: dto.contactName.trim(),
+      contactPhone: dto.contactPhone.trim(),
+      contactEmail: dto.contactEmail.trim().toLowerCase(),
+      eventDate: dto.eventDate,
+      eventTime: dto.eventTime ?? null,
+      location: dto.location.trim(),
+      targetAudience: dto.targetAudience.trim(),
+      openToPublic: dto.openToPublic,
+      publicationText: dto.publicationText?.trim() || null,
+      requiredInformation: dto.requiredInformation?.trim() || null,
       requestType: dto.requestType,
       desiredDate: dto.desiredDate ?? null,
       status: DiffusionRequestStatus.SUBMITTED,
@@ -127,6 +144,88 @@ export class DiffusionRequestsService {
     if (!complete) throw new NotFoundException('No se pudo recuperar la solicitud creada.');
     const canManageAll = await this.canManageAll(actorId);
     return this.toView(complete, actorId, canManageAll);
+  }
+
+  async uploadAttachments(id: string, files: UploadedDiffusionFile[], actorId: string) {
+    if (files.length === 0) throw new BadRequestException('Seleccioná al menos un archivo.');
+    if (files.length > 10) throw new BadRequestException('Podés adjuntar hasta 10 archivos por solicitud.');
+
+    const request = await this.repository.findById(id);
+    if (!request) throw new NotFoundException('No se encontró la solicitud.');
+
+    const canManageAll = await this.canManageAll(actorId);
+    const canCreateForDepartment = await this.authorization.hasPermissions(
+      actorId,
+      ['diffusion_requests.create'],
+      request.department.id,
+    );
+    const canUpload =
+      canManageAll ||
+      request.createdBy.id === actorId ||
+      request.assignedTo?.id === actorId ||
+      canCreateForDepartment;
+    if (!canUpload) throw new ForbiddenException('No tenés permiso para adjuntar archivos a esta solicitud.');
+
+    const uploaded: Array<{
+      publicId: string;
+      secureUrl: string;
+      resourceType: 'image' | 'raw';
+      bytes: number;
+      file: UploadedDiffusionFile;
+    }> = [];
+
+    try {
+      for (const file of files) {
+        this.assertAllowedFile(file);
+        const stored = await this.storage.upload(file, request.id);
+        uploaded.push({ ...stored, file });
+      }
+
+      const entities = uploaded.map(({ publicId, secureUrl, resourceType, bytes, file }) =>
+        Object.assign(new DiffusionRequestAttachment(), {
+          id: randomUUID(),
+          request,
+          provider: 'cloudinary' as const,
+          publicId,
+          secureUrl,
+          resourceType,
+          originalName: file.originalname.replace(/[\\/]/g, '_').slice(0, 255),
+          mimeType: file.mimetype,
+          fileSize: bytes,
+        }),
+      );
+
+      const saved = await this.repository.saveAttachments(entities);
+      return saved.map((attachment) => this.attachmentView(attachment));
+    } catch (error) {
+      await Promise.allSettled(
+        uploaded.map((asset) => this.storage.delete(asset.publicId, asset.resourceType)),
+      );
+      throw error;
+    }
+  }
+
+  private assertAllowedFile(file: UploadedDiffusionFile): void {
+    const signatures: Record<string, (buffer: Buffer) => boolean> = {
+      'image/jpeg': (buffer) => buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff,
+      'image/png': (buffer) => buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+      'image/webp': (buffer) => buffer.length >= 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP',
+      'application/pdf': (buffer) => buffer.length >= 5 && buffer.toString('ascii', 0, 5) === '%PDF-',
+    };
+    const valid = signatures[file.mimetype]?.(file.buffer);
+    if (!valid) throw new BadRequestException('El contenido del archivo no coincide con su tipo permitido.');
+    if (file.size > 10 * 1024 * 1024) throw new BadRequestException('Cada archivo debe pesar como máximo 10 MB.');
+  }
+
+  private attachmentView(attachment: DiffusionRequestAttachment) {
+    return {
+      id: attachment.id,
+      originalName: attachment.originalName,
+      mimeType: attachment.mimeType,
+      fileSize: attachment.fileSize,
+      secureUrl: attachment.secureUrl,
+      createdAt: attachment.createdAt,
+    };
   }
 
   async assign(id: string, userId: string, actorId: string) {
@@ -150,7 +249,14 @@ export class DiffusionRequestsService {
     }
 
     request.assignedTo = assignee;
-    const saved = await this.repository.save(request);
+    const saved = await this.repository.saveRequestAndUpdate(
+      request,
+      Object.assign(new DiffusionRequestUpdate(), {
+        id: randomUUID(), request, createdBy: { id: actorId } as User,
+        type: 'assigned', message: 'Solicitud asignada a ' + assignee.displayName + '.',
+        previousStatus: null, newStatus: null,
+      }),
+    );
     const complete = await this.repository.findById(saved.id);
     if (!complete) throw new NotFoundException('No se pudo recuperar la solicitud actualizada.');
     return this.toView(complete, actorId, true);
@@ -174,11 +280,40 @@ export class DiffusionRequestsService {
     }
 
     this.assertTransition(request.status, status);
+    const previousStatus = request.status;
     request.status = status;
-    const saved = await this.repository.save(request);
+    const saved = await this.repository.saveRequestAndUpdate(
+      request,
+      Object.assign(new DiffusionRequestUpdate(), {
+        id: randomUUID(), request, createdBy: { id: actorId } as User,
+        type: 'status_changed', message: 'Estado actualizado: ' + previousStatus + ' → ' + status + '.',
+        previousStatus, newStatus: status,
+      }),
+    );
     const complete = await this.repository.findById(saved.id);
     if (!complete) throw new NotFoundException('No se pudo recuperar la solicitud actualizada.');
     return this.toView(complete, actorId, canManageAll);
+  }
+
+  async addUpdate(id: string, dto: CreateDiffusionRequestUpdateDto, actorId: string) {
+    const request = await this.repository.findById(id);
+    if (!request) throw new NotFoundException('No se encontró la solicitud.');
+    const canManageAll = await this.canManageAll(actorId);
+    const canWorkAssignedRequest = request.assignedTo?.id === actorId &&
+      await this.authorization.hasPermissions(actorId, ['diffusion_requests.update_status']);
+    if (!canManageAll && !canWorkAssignedRequest) {
+      throw new ForbiddenException('Solo Comunicaciones o el colaborador asignado pueden agregar observaciones.');
+    }
+    if ([DiffusionRequestStatus.COMPLETED, DiffusionRequestStatus.REJECTED].includes(request.status)) {
+      throw new BadRequestException('No se pueden agregar observaciones a una solicitud cerrada.');
+    }
+    const update = await this.repository.saveUpdate(Object.assign(new DiffusionRequestUpdate(), {
+      id: randomUUID(), request, createdBy: { id: actorId } as User,
+      type: 'note', message: dto.message.trim(), previousStatus: null, newStatus: null,
+    }));
+    return { id: update.id, type: update.type, message: update.message,
+      previousStatus: update.previousStatus, newStatus: update.newStatus,
+      createdBy: { id: actorId }, createdAt: update.createdAt };
   }
 
   private async canManageAll(actorId: string): Promise<boolean> {
@@ -229,6 +364,17 @@ export class DiffusionRequestsService {
       department: { id: request.department.id, name: request.department.name },
       title: request.title,
       description: request.description,
+      objective: request.objective,
+      contactName: request.contactName,
+      contactPhone: request.contactPhone,
+      contactEmail: request.contactEmail,
+      eventDate: request.eventDate,
+      eventTime: request.eventTime,
+      location: request.location,
+      targetAudience: request.targetAudience,
+      openToPublic: request.openToPublic,
+      publicationText: request.publicationText,
+      requiredInformation: request.requiredInformation,
       requestType: request.requestType,
       desiredDate: request.desiredDate,
       status: request.status,
@@ -236,6 +382,14 @@ export class DiffusionRequestsService {
       assignedTo: request.assignedTo
         ? { id: request.assignedTo.id, displayName: request.assignedTo.displayName }
         : null,
+      attachments: (request.attachments ?? []).map((attachment) => this.attachmentView(attachment)),
+      ...(canManageAll || request.assignedTo?.id === actorId ? { updates: (request.updates ?? []).slice()
+        .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).map((update) => ({
+          id: update.id, type: update.type, message: update.message,
+          previousStatus: update.previousStatus, newStatus: update.newStatus,
+          createdBy: { id: update.createdBy.id, displayName: update.createdBy.displayName }, createdAt: update.createdAt,
+        })) } : {}),
+      canAddUpdate: canManageAll || request.assignedTo?.id === actorId,
       ...(canManageAll ? { communicationsNotes: request.communicationsNotes } : {}),
       createdAt: request.createdAt,
       updatedAt: request.updatedAt,

@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import {
   Check,
   Column,
@@ -21,31 +22,40 @@ import { CalendarEvent } from './calendar-event.entity';
 )
 export class CalendarEventReminder {
   @PrimaryColumn('uuid')
+  @ApiProperty({ description: 'Id.' })
   id!: string;
 
   @ManyToOne(() => CalendarEvent, { nullable: false, onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'calendar_event_id' })
+  @JoinColumn({ name: 'calendar_event_id', foreignKeyConstraintName: 'FK_calendar_event_reminders_event' })
+  @ApiProperty({ description: 'Event.' })
   event!: CalendarEvent;
 
   @ManyToOne(() => User, { nullable: false, onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'recipient_user_id' })
+  @JoinColumn({ name: 'recipient_user_id', foreignKeyConstraintName: 'FK_calendar_event_reminders_recipient' })
+  @ApiProperty({ description: 'Recipient.' })
   recipient!: User;
 
   @Column({ name: 'scheduled_at', type: 'timestamptz' })
+  @ApiProperty({ description: 'Scheduled At.' })
   scheduledAt!: Date;
 
   @Column({ type: 'varchar', length: 24, default: 'scheduled' })
+  @ApiProperty({ description: 'Status.' })
   status!: 'scheduled' | 'cancelled';
 
   @Column({ name: 'cancelled_at', type: 'timestamptz', nullable: true })
+  @ApiProperty({ description: 'Cancelled At.', nullable: true })
   cancelledAt!: Date | null;
 
   @Column({ name: 'sent_at', type: 'timestamptz', nullable: true })
+  @ApiProperty({ description: 'Sent At.', nullable: true })
   sentAt!: Date | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  @ApiProperty({ description: 'Created At.' })
   createdAt!: Date;
 
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+  @ApiProperty({ description: 'Updated At.' })
   updatedAt!: Date;
 }
