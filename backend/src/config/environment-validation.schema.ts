@@ -10,4 +10,6 @@ export const environmentValidationSchema = Joi.object({
     .required(),
   CORS_ORIGIN: Joi.string().min(1).default('http://localhost:3001'),
   SWAGGER_ENABLED: Joi.boolean().default(false),
+  AUTH_ACCESS_TOKEN_SECRET: Joi.string().min(32).required(),
+  AUTH_REFRESH_TOKEN_SECRET: Joi.string().min(32).required(),
 });
