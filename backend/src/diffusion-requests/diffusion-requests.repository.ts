@@ -35,7 +35,7 @@ export class DiffusionRequestsRepository {
   findById(id: string): Promise<DiffusionRequest | null> {
     return this.requests.findOne({
       where: { id },
-      relations: { department: true, createdBy: true, assignedTo: true, attachments: true },
+      relations: { department: true, createdBy: true, assignedTo: true, attachments: true, updates: { createdBy: true } },
     });
   }
 
