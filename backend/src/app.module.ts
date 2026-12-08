@@ -9,7 +9,7 @@ import { HealthModule } from './health/health.module';
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: environmentValidationSchema,
-      validationOptions: { abortEarly: false, allowUnknown: true },
+      validationOptions: { libraryOptions: { abortEarly: false, allowUnknown: true } },
     }),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
