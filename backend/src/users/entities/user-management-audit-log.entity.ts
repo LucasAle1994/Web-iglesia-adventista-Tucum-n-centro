@@ -17,11 +17,11 @@ export class UserManagementAuditLog {
   id!: string;
 
   @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
-  @JoinColumn({ name: 'actor_user_id' })
+  @JoinColumn({ name: 'actor_user_id', foreignKeyConstraintName: 'FK_user_management_audit_actor' })
   actor!: User | null;
 
   @ManyToOne(() => User, { nullable: false, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'target_user_id' })
+  @JoinColumn({ name: 'target_user_id', foreignKeyConstraintName: 'FK_user_management_audit_target' })
   target!: User;
 
   @Column({ type: 'varchar', length: 80 })
