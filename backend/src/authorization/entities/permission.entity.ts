@@ -1,7 +1,8 @@
-import { Column, CreateDateColumn, Entity, ManyToMany, PrimaryColumn, UpdateDateColumn } from 'typeorm';
+import { Check, Column, CreateDateColumn, Entity, ManyToMany, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 import { Role } from './role.entity';
 
 @Entity({ name: 'permissions' })
+@Check('CK_permissions_code_not_empty', 'length(trim("code")) > 0')
 export class Permission {
   @PrimaryColumn('uuid')
   id!: string;
