@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Repository, SelectQueryBuilder } from 'typeorm';
+import { Repository } from 'typeorm';
 import { UserRoleAssignment } from '../entities/user-role-assignment.entity';
 import { AuthorizationRepository } from './authorization.repository';
 
