@@ -26,15 +26,15 @@ export class Activity {
   id!: string;
 
   @ManyToOne(() => Department, { nullable: false, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'department_id' })
+  @JoinColumn({ name: 'department_id', foreignKeyConstraintName: 'FK_activities_department' })
   department!: Department;
 
   @ManyToOne(() => User, { nullable: false, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'created_by_user_id' })
+  @JoinColumn({ name: 'created_by_user_id', foreignKeyConstraintName: 'FK_activities_created_by' })
   createdBy!: User;
 
   @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
-  @JoinColumn({ name: 'responsible_user_id' })
+  @JoinColumn({ name: 'responsible_user_id', foreignKeyConstraintName: 'FK_activities_responsible' })
   responsible!: User | null;
 
   @Column({ type: 'varchar', length: 160 })
