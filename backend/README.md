@@ -29,13 +29,20 @@ La comprobación de salud está disponible en `GET /api/v1/health`. Swagger se s
 
 Los tokens se entregan únicamente en cookies `httpOnly`; el refresh token se almacena en la base de datos como hash y se rota en cada renovación. Las cookies usan `SameSite=Strict`, `Secure` en producción y validación estricta del encabezado `Origin` en operaciones de sesión.
 
-No existe registro público ni se crea un usuario administrador por defecto. El alta inicial de usuarios debe hacerse mediante un procedimiento administrativo controlado antes de habilitar el panel. No cargar contraseñas ni secretos reales en el repositorio.
-
-Antes de iniciar sesión por primera vez, ejecutar la migración de autenticación:
+No existe registro público ni se crea un usuario administrador por defecto. El alta del primer usuario se realiza de forma controlada y solo si la tabla está vacía:
 
 ```bash
+# Primero aplicar la migración
 npm run migration:run
+
+# Definir estas variables solo para el comando (no agregarlas al repositorio)
+INITIAL_USER_EMAIL=correo@dominio.com
+INITIAL_USER_DISPLAY_NAME="Nombre y apellido"
+INITIAL_USER_PASSWORD="una-clave-larga-y-unica"
+npm run user:create-initial
 ```
+
+La contraseña debe tener al menos 14 caracteres. El comando se niega a crear otra cuenta si ya existe un usuario. Este usuario inicial todavía no recibe permisos funcionales: los roles y permisos se definirán con el modelo de los departamentos antes de habilitar el panel. No cargar contraseñas ni secretos reales en el repositorio.
 
 ## Comandos
 
