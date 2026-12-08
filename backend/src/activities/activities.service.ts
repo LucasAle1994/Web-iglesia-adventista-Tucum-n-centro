@@ -43,7 +43,7 @@ export class ActivitiesService {
 
   async listCreatableDepartments(actorId: string) {
     const departments = await this.repository.listActiveDepartments();
-    const allowed = [];
+    const allowed: { id: string; name: string }[] = [];
 
     for (const department of departments) {
       if (
