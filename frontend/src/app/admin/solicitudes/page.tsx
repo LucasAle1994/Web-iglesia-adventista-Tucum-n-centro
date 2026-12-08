@@ -244,6 +244,11 @@ export default function DiffusionRequestsPage() {
                   <h3>{item.title}</h3>
                   <p className="request-description">{item.description}</p>
                   <div className="request-meta">
+                    <span>{item.openToPublic ? "Abierta al público externo" : "Actividad interna de la iglesia"}</span>
+                    <span>Actividad: {new Date(`${item.eventDate}T12:00:00`).toLocaleDateString("es-AR")}{item.eventTime ? ` · ${item.eventTime}` : ""}</span>
+                    <span>Lugar: {item.location}</span>
+                    <span>Responsable: {item.contactName} · {item.contactPhone}</span>
+                    <span>Objetivo: {item.objective}</span>
                     <span>{typeLabels[item.requestType]}</span>
                     <span>Solicitó: {item.createdBy.displayName}</span>
                     {item.desiredDate && <span>Fecha solicitada: {new Date(`${item.desiredDate}T12:00:00`).toLocaleDateString("es-AR")}</span>}
