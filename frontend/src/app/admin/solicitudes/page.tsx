@@ -33,6 +33,7 @@ interface DiffusionRequest {
   updatedAt: string;
   canAssign: boolean;
   canUpdateStatus: boolean;
+  attachments: { id: string; originalName: string; mimeType: string; fileSize: number; secureUrl: string; createdAt: string }[];
 }
 type RequestForm = {
   departmentId: string; title: string; description: string; objective: string;
@@ -87,6 +88,8 @@ export default function DiffusionRequestsPage() {
   const [notice, setNotice] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState<RequestForm>(emptyForm);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [pendingUploadRequestId, setPendingUploadRequestId] = useState<string | null>(null);
 
   async function loadRequests() {
     try {
@@ -137,7 +140,9 @@ export default function DiffusionRequestsPage() {
     event.preventDefault();
     setSaving(true); setError(""); setNotice("");
     try {
-      await apiRequest<DiffusionRequest>("admin/diffusion-requests", {
+      let createdRequestId = pendingUploadRequestId;
+      if (!createdRequestId) {
+        const created = await apiRequest<DiffusionRequest>("admin/diffusion-requests", {
         method: "POST",
         body: JSON.stringify({
           departmentId: form.departmentId,
@@ -157,13 +162,31 @@ export default function DiffusionRequestsPage() {
           requestType: form.requestType,
           desiredDate: form.desiredDate || undefined,
         }),
-      });
+        });
+        createdRequestId = created.id;
+      }
+
+      if (selectedFiles.length > 0) {
+        const payload = new FormData();
+        selectedFiles.forEach((file) => payload.append("files", file));
+        await apiRequest("admin/diffusion-requests/" + createdRequestId + "/attachments", {
+          method: "POST",
+          body: payload,
+        });
+      }
+
+      setPendingUploadRequestId(null);
+      setSelectedFiles([]);
       setModalOpen(false);
       setForm(emptyForm);
-      setNotice("La solicitud fue enviada a Comunicaciones.");
+      setNotice("La solicitud y sus adjuntos fueron enviados a Comunicaciones.");
       await loadRequests();
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : "No se pudo enviar la solicitud.");
+      if (pendingUploadRequestId) {
+        setError("La solicitud ya fue creada, pero no se pudieron cargar los adjuntos. Corregí el problema y volvé a intentar; no se duplicará la solicitud.");
+      } else {
+        setError(cause instanceof ApiError ? cause.message : "No se pudo enviar la solicitud.");
+      }
     } finally { setSaving(false); }
   }
 
@@ -253,6 +276,16 @@ export default function DiffusionRequestsPage() {
                     <span>Solicitó: {item.createdBy.displayName}</span>
                     {item.desiredDate && <span>Fecha solicitada: {new Date(`${item.desiredDate}T12:00:00`).toLocaleDateString("es-AR")}</span>}
                   </div>
+                  {item.attachments?.length > 0 && (
+                    <div className="request-meta">
+                      <strong>Archivos adjuntos</strong>
+                      {item.attachments.map((attachment) => (
+                        <a key={attachment.id} href={attachment.secureUrl} target="_blank" rel="noreferrer">
+                          {attachment.originalName}
+                        </a>
+                      ))}
+                    </div>
+                  )}
                   <div className="request-actions">
                     {item.canAssign && (
                       <label>Responsable
@@ -323,7 +356,23 @@ export default function DiffusionRequestsPage() {
             <textarea id="request-publication-text" rows={3} maxLength={3000} value={form.publicationText} onChange={(event) => setForm({ ...form, publicationText: event.target.value })} />
             <label htmlFor="request-required-info">Información que debe aparecer obligatoriamente</label>
             <textarea id="request-required-info" rows={2} maxLength={2000} value={form.requiredInformation} onChange={(event) => setForm({ ...form, requiredInformation: event.target.value })} />
-            <p className="form-hint">Las fotografías, diseños y archivos podrán incorporarse en el siguiente paso. Los videos se coordinan directamente por WhatsApp.</p>
+            <label htmlFor="request-attachments">Fotografías, diseños o documentos (hasta 10 archivos)</label>
+            <input
+              id="request-attachments"
+              type="file"
+              multiple
+              accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
+              disabled={saving || Boolean(pendingUploadRequestId)}
+              onChange={(event) => setSelectedFiles(Array.from(event.target.files ?? []))}
+            />
+            <p className="form-hint">
+              Formatos permitidos: JPG, PNG, WebP y PDF. Máximo 10 MB por archivo.
+              Los videos se coordinan directamente por WhatsApp.
+              {selectedFiles.length > 0 ? ` ${selectedFiles.length} archivo(s) seleccionado(s).` : ""}
+            </p>
+            {pendingUploadRequestId && (
+              <p className="form-hint">La solicitud ya está registrada. Al volver a enviar se intentará cargar únicamente los adjuntos pendientes.</p>
+            )}
             <div className="request-form-grid">
               <div><label htmlFor="request-type">Tipo de trabajo</label><select id="request-type" value={form.requestType} onChange={(event) => setForm({ ...form, requestType: event.target.value as RequestType })}>
                 {Object.entries(typeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -333,7 +382,7 @@ export default function DiffusionRequestsPage() {
             {error && <p className="form-error" role="alert">{error}</p>}
             <div className="modal-actions">
               <button type="button" className="button button-secondary" onClick={() => setModalOpen(false)} disabled={saving}>Cancelar</button>
-              <button className="button button-primary" disabled={saving || !form.departmentId}>{saving ? "Enviando…" : "Enviar solicitud"}</button>
+              <button className="button button-primary" disabled={saving || !form.departmentId}>{saving ? "Enviando…" : pendingUploadRequestId ? "Reintentar carga de adjuntos" : "Enviar solicitud"}</button>
             </div>
           </form>
         </section>
