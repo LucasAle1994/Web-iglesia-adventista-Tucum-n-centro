@@ -22,11 +22,11 @@ export class DiffusionRequestUpdate {
   id!: string;
 
   @ManyToOne(() => DiffusionRequest, (request) => request.updates, { nullable: false, onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'diffusion_request_id' })
+  @JoinColumn({ name: 'diffusion_request_id', foreignKeyConstraintName: 'FK_diffusion_request_updates_request' })
   request!: DiffusionRequest;
 
   @ManyToOne(() => User, { nullable: false, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'created_by_user_id' })
+  @JoinColumn({ name: 'created_by_user_id', foreignKeyConstraintName: 'FK_diffusion_request_updates_created_by' })
   createdBy!: User;
 
   @Column({ type: 'varchar', length: 24 })
