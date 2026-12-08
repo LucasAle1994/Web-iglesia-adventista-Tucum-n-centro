@@ -80,7 +80,7 @@ export default function UsersPage() {
         pageSize: String(pagination.pageSize),
       });
       if (term.trim()) params.set("search", term.trim());
-      const result = await apiRequest<UserListResponse>(`admin/users?${params.toString()}`);
+      const result = await apiRequest<UserListResponse>("admin/users?" + params.toString());
       setUsers(result.data);
       setPagination(result.pagination);
     } catch (cause) {
@@ -91,10 +91,27 @@ export default function UsersPage() {
   }, [pagination.pageSize]);
 
   useEffect(() => {
-    void loadUsers(1, "");
-    apiRequest<Role[]>("admin/roles").then(setRoles).catch(() => setRoles([]));
-    apiRequest<Department[]>("admin/departments").then(setDepartments).catch(() => setDepartments([]));
-  }, [loadUsers]);
+    let active = true;
+    apiRequest<UserListResponse>("admin/users?page=1&pageSize=20")
+      .then((result) => {
+        if (!active) return;
+        setUsers(result.data);
+        setPagination(result.pagination);
+      })
+      .catch((cause: unknown) => {
+        if (active) setError(readableError(cause));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    apiRequest<Role[]>("admin/roles")
+      .then((result) => { if (active) setRoles(result); })
+      .catch(() => { if (active) setRoles([]); });
+    apiRequest<Department[]>("admin/departments")
+      .then((result) => { if (active) setDepartments(result); })
+      .catch(() => { if (active) setDepartments([]); });
+    return () => { active = false; };
+  }, []);
 
   async function searchUsers(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
