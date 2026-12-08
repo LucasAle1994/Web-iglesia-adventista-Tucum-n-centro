@@ -1,7 +1,13 @@
-import { PartialType } from '@nestjs/swagger';
+import { ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
+import { IsEnum, IsOptional } from 'class-validator';
 import { CreateActivityDto } from './create-activity.dto';
 import { ActivityStatus } from '../enums/activity-status.enum';
 
-export class UpdateActivityDto extends PartialType(CreateActivityDto) {
+export class UpdateActivityDto extends PartialType(
+  OmitType(CreateActivityDto, ['departmentId'] as const),
+) {
+  @ApiPropertyOptional({ enum: ActivityStatus })
+  @IsOptional()
+  @IsEnum(ActivityStatus)
   status?: ActivityStatus;
 }
