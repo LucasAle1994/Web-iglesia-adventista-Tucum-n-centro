@@ -126,12 +126,16 @@ export class AuthService {
 
   async logout(refreshToken?: string): Promise<void> {
     if (!refreshToken) return;
+
+    let claims: TokenClaims;
     try {
-      const claims = await this.verifyToken(refreshToken, 'refresh');
-      await this.sessionsRepository.revoke(claims.sid);
+      claims = await this.verifyToken(refreshToken, 'refresh');
     } catch {
       // Logout is idempotent: cookies are cleared even if the token is invalid.
+      return;
     }
+
+    await this.sessionsRepository.revoke(claims.sid);
   }
 
   async getProfile(userId: string): Promise<SafeUser> {
