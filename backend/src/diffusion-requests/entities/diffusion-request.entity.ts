@@ -5,6 +5,7 @@ import {
   Entity,
   JoinColumn,
   ManyToOne,
+  OneToMany,
   PrimaryColumn,
   UpdateDateColumn,
 } from 'typeorm';
@@ -12,6 +13,7 @@ import { User } from '../../auth/entities/user.entity';
 import { Department } from '../../authorization/entities/department.entity';
 import { DiffusionRequestStatus } from '../enums/diffusion-request-status.enum';
 import { DiffusionRequestType } from '../enums/diffusion-request-type.enum';
+import { DiffusionRequestAttachment } from './diffusion-request-attachment.entity';
 
 @Entity({ name: 'diffusion_requests' })
 @Check('CK_diffusion_requests_status', '"status" IN (\'submitted\', \'reviewing\', \'in_progress\', \'needs_information\', \'completed\', \'rejected\')')
@@ -86,6 +88,9 @@ export class DiffusionRequest {
 
   @Column({ name: 'communications_notes', type: 'text', nullable: true })
   communicationsNotes!: string | null;
+
+  @OneToMany(() => DiffusionRequestAttachment, (attachment) => attachment.request)
+  attachments!: DiffusionRequestAttachment[];
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
