@@ -22,6 +22,20 @@ jobs:
   validate:
     name: Install, lint, test and build
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: iglesia_comunicaciones_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d iglesia_comunicaciones_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Configure Git object format
         run: git config --global init.defaultObjectFormat sha256
@@ -70,6 +84,20 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: 1
           NEXT_PUBLIC_API_URL: http://localhost:3000/api/v1
+
+      - name: Validate PostgreSQL migrations and schema parity
+        run: |
+          npm run migration:run
+          schema_output="$(npm run schema:log --silent 2>&1)"
+          printf '%s\\n' "$schema_output"
+          if printf '%s\\n' "$schema_output" | grep -Eiq '^(CREATE|ALTER|DROP|COMMENT|RENAME|TRUNCATE|UPDATE|INSERT|DELETE)'; then
+            echo "Entity metadata differs from the migrated PostgreSQL schema."
+            exit 1
+          fi
+          echo "All migrations applied and entity metadata matches PostgreSQL."
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/iglesia_comunicaciones_test
 
       - name: Validate backend
         run: |
