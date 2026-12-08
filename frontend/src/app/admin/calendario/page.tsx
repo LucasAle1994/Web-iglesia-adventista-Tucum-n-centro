@@ -24,6 +24,14 @@ interface CalendarEvent {
   };
   createdBy: { id: string; displayName: string };
 }
+interface CalendarNotification {
+  id: string;
+  title: string;
+  message: string;
+  readAt: string | null;
+  createdAt: string;
+  event: { id: string; title: string; startsAt: string };
+}
 interface CalendarReminder {
   id: string;
   event: { id: string; title: string; startsAt: string };
@@ -85,6 +93,7 @@ function monthLabel(date: Date): string {
 export default function CalendarPage() {
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [reminders, setReminders] = useState<CalendarReminder[]>([]);
+  const [notifications, setNotifications] = useState<CalendarNotification[]>([]);
   const [view, setView] = useState<CalendarView>("month");
   const [anchor, setAnchor] = useState(() => new Date());
   const [search, setSearch] = useState("");
@@ -101,12 +110,14 @@ export default function CalendarPage() {
   const [reminderInputs, setReminderInputs] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
-    const [eventResult, reminderResult] = await Promise.all([
+    const [eventResult, reminderResult, notificationResult] = await Promise.all([
       apiRequest<CalendarEvent[]>("admin/calendar/events"),
       apiRequest<CalendarReminder[]>("admin/calendar/reminders/mine"),
+      apiRequest<CalendarNotification[]>("admin/calendar/notifications/mine"),
     ]);
     setEvents(eventResult);
     setReminders(reminderResult);
+    setNotifications(notificationResult);
   }, []);
 
   useEffect(() => {
@@ -114,8 +125,9 @@ export default function CalendarPage() {
     Promise.all([
       apiRequest<CalendarEvent[]>("admin/calendar/events"),
       apiRequest<CalendarReminder[]>("admin/calendar/reminders/mine"),
-    ]).then(([eventResult, reminderResult]) => {
-      if (active) { setEvents(eventResult); setReminders(reminderResult); }
+      apiRequest<CalendarNotification[]>("admin/calendar/notifications/mine"),
+    ]).then(([eventResult, reminderResult, notificationResult]) => {
+      if (active) { setEvents(eventResult); setReminders(reminderResult); setNotifications(notificationResult); }
     }).catch((cause: unknown) => {
       if (active) setError(cause instanceof ApiError ? cause.message : "No se pudo cargar el calendario.");
     }).finally(() => { if (active) setLoading(false); });
@@ -225,6 +237,16 @@ export default function CalendarPage() {
     } finally { setBusyId(""); }
   }
 
+  async function markNotificationRead(notification: CalendarNotification) {
+    setBusyId(notification.id); setError("");
+    try {
+      await apiRequest(`admin/calendar/notifications/${notification.id}/read`, { method: "PATCH" });
+      setNotifications((current) => current.map((item) => item.id === notification.id ? { ...item, readAt: new Date().toISOString() } : item));
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.message : "No se pudo actualizar la notificación.");
+    } finally { setBusyId(""); }
+  }
+
   async function cancelReminder(reminder: CalendarReminder) {
     setBusyId(reminder.id); setError(""); setNotice("");
     try {
@@ -278,6 +300,11 @@ export default function CalendarPage() {
         {loading && <p className="table-message">Cargando calendario…</p>}
         {!loading && filtered.length === 0 && <div className="calendar-empty"><strong>No hay eventos para mostrar</strong><p>Probá cambiar los filtros o creá un nuevo evento.</p><button className="button button-primary" onClick={() => openCreate()}>Crear evento</button></div>}
       </div>
+
+      <section className="data-panel calendar-notifications-panel">
+        <div className="panel-heading"><div><h2>Notificaciones internas <span className="calendar-unread-count">{notifications.filter((item) => !item.readAt).length}</span></h2><p>Avisos que generó automáticamente el sistema al llegar la hora de tus recordatorios.</p></div></div>
+        {notifications.length === 0 ? <p className="table-message">Todavía no hay notificaciones.</p> : <div className="calendar-notification-list">{notifications.map((notification) => <article className={`calendar-notification-row ${notification.readAt ? "is-read" : "is-unread"}`} key={notification.id}><div className="calendar-notification-mark" aria-hidden="true">•</div><div className="calendar-notification-copy"><strong>{notification.title}: {notification.event.title}</strong><p>{notification.message}</p><span>{formatDate(notification.createdAt)}</span></div>{!notification.readAt && <button className="button button-secondary" disabled={busyId === notification.id} onClick={() => markNotificationRead(notification)}>Marcar leída</button>}</article>)}</div>}
+      </section>
 
       <section className="data-panel calendar-reminders-panel">
         <div className="panel-heading"><div><h2>Mis recordatorios</h2><p>Avisos personales programados para los próximos eventos.</p></div></div>
