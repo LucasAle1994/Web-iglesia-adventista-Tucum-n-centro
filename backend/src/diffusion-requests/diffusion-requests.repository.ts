@@ -46,9 +46,9 @@ export class DiffusionRequestsRepository {
   }
 
   async listAssignableUsers(): Promise<User[]> {
-    return this.assignments
+    const assignments = await this.assignments
       .createQueryBuilder('assignment')
-      .innerJoin('assignment.user', 'user')
+      .innerJoinAndSelect('assignment.user', 'user')
       .innerJoin('assignment.role', 'role')
       .innerJoin('role.permissions', 'permission')
       .where('permission.code = :permission', { permission: 'diffusion_requests.update_status' })
@@ -56,10 +56,10 @@ export class DiffusionRequestsRepository {
       .andWhere('assignment.revoked_at IS NULL')
       .andWhere('(assignment.expires_at IS NULL OR assignment.expires_at > :now)', { now: new Date() })
       .andWhere('assignment.department_id IS NULL')
-      .select(['user.id', 'user.displayName', 'user.email'])
-      .distinct(true)
       .orderBy('user.displayName', 'ASC')
       .getMany();
+
+    return [...new Map(assignments.map((assignment) => [assignment.user.id, assignment.user])).values()];
   }
 
   save(request: DiffusionRequest): Promise<DiffusionRequest> {
