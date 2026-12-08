@@ -6,9 +6,13 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  UploadedFiles,
   UseGuards,
+  UseInterceptors,
+  BadRequestException,
 } from '@nestjs/common';
 import {
+  ApiConsumes,
   ApiCookieAuth,
   ApiCreatedResponse,
   ApiOkResponse,
@@ -22,6 +26,8 @@ import { AssignDiffusionRequestDto } from './dto/assign-diffusion-request.dto';
 import { CreateDiffusionRequestDto } from './dto/create-diffusion-request.dto';
 import { UpdateDiffusionRequestStatusDto } from './dto/update-diffusion-request-status.dto';
 import { DiffusionRequestsService } from './diffusion-requests.service';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import type { UploadedDiffusionFile } from './uploaded-diffusion-file.type';
 
 @ApiTags('solicitudes de difusión')
 @ApiCookieAuth('access_token')
@@ -57,6 +63,36 @@ export class DiffusionRequestsController {
     @CurrentUser() actor: NonNullable<AuthenticatedRequest['user']>,
   ) {
     return this.requests.create(dto, actor.id);
+  }
+
+  @Post(':requestId/attachments')
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Adjunta imágenes y documentos PDF a una solicitud' })
+  @UseInterceptors(
+    FilesInterceptor('files', 10, {
+      limits: { files: 10, fileSize: 10 * 1024 * 1024 },
+      fileFilter: (_request, file, callback) => {
+        const allowed: Record<string, string[]> = {
+          'image/jpeg': ['.jpg', '.jpeg'],
+          'image/png': ['.png'],
+          'image/webp': ['.webp'],
+          'application/pdf': ['.pdf'],
+        };
+        const extension = file.originalname.slice(file.originalname.lastIndexOf('.')).toLowerCase();
+        if (!allowed[file.mimetype]?.includes(extension)) {
+          callback(new BadRequestException('Solo se permiten imágenes JPG, PNG, WebP y documentos PDF.'), false);
+          return;
+        }
+        callback(null, true);
+      },
+    }),
+  )
+  uploadAttachments(
+    @Param('requestId', new ParseUUIDPipe()) requestId: string,
+    @UploadedFiles() files: UploadedDiffusionFile[],
+    @CurrentUser() actor: NonNullable<AuthenticatedRequest['user']>,
+  ) {
+    return this.requests.uploadAttachments(requestId, files ?? [], actor.id);
   }
 
   @Get(':requestId')
