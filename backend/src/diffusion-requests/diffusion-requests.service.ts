@@ -125,7 +125,8 @@ export class DiffusionRequestsService {
     const saved = await this.repository.save(request);
     const complete = await this.repository.findById(saved.id);
     if (!complete) throw new NotFoundException('No se pudo recuperar la solicitud creada.');
-    return this.toView(complete, actorId, false);
+    const canManageAll = await this.canManageAll(actorId);
+    return this.toView(complete, actorId, canManageAll);
   }
 
   async assign(id: string, userId: string, actorId: string) {
@@ -136,6 +137,9 @@ export class DiffusionRequestsService {
 
     const assignee = await this.repository.findActiveUser(userId);
     if (!assignee) throw new NotFoundException('No se encontró un usuario activo.');
+    if ([DiffusionRequestStatus.COMPLETED, DiffusionRequestStatus.REJECTED].includes(request.status)) {
+      throw new BadRequestException('No se puede asignar una solicitud cerrada.');
+    }
 
     const canWorkOnRequests = await this.authorization.hasPermissions(
       assignee.id,
@@ -164,6 +168,9 @@ export class DiffusionRequestsService {
 
     if (!canManageAll && status === DiffusionRequestStatus.REJECTED) {
       throw new ForbiddenException('Solo Comunicaciones puede rechazar una solicitud.');
+    }
+    if (canManageAll && [DiffusionRequestStatus.COMPLETED, DiffusionRequestStatus.REJECTED].includes(status)) {
+      await this.authorization.assertPermissions(actorId, ['diffusion_requests.close']);
     }
 
     this.assertTransition(request.status, status);
