@@ -1,0 +1,68 @@
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { User } from '../auth/entities/user.entity';
+import { Department } from '../authorization/entities/department.entity';
+import { UserRoleAssignment } from '../authorization/entities/user-role-assignment.entity';
+import { DiffusionRequest } from './entities/diffusion-request.entity';
+
+@Injectable()
+export class DiffusionRequestsRepository {
+  constructor(
+    @InjectRepository(DiffusionRequest)
+    private readonly requests: Repository<DiffusionRequest>,
+    @InjectRepository(Department)
+    private readonly departments: Repository<Department>,
+    @InjectRepository(User)
+    private readonly users: Repository<User>,
+    @InjectRepository(UserRoleAssignment)
+    private readonly assignments: Repository<UserRoleAssignment>,
+  ) {}
+
+  list(): Promise<DiffusionRequest[]> {
+    return this.requests.find({
+      relations: { department: true, createdBy: true, assignedTo: true },
+      order: { createdAt: 'DESC' },
+    });
+  }
+
+  findById(id: string): Promise<DiffusionRequest | null> {
+    return this.requests.findOne({
+      where: { id },
+      relations: { department: true, createdBy: true, assignedTo: true },
+    });
+  }
+
+  findActiveDepartment(id: string): Promise<Department | null> {
+    return this.departments.findOne({ where: { id, isActive: true } });
+  }
+
+  listActiveDepartments(): Promise<Department[]> {
+    return this.departments.find({ where: { isActive: true }, order: { name: 'ASC' } });
+  }
+
+  findActiveUser(id: string): Promise<User | null> {
+    return this.users.findOne({ where: { id, isActive: true } });
+  }
+
+  async listAssignableUsers(): Promise<User[]> {
+    return this.assignments
+      .createQueryBuilder('assignment')
+      .innerJoin('assignment.user', 'user')
+      .innerJoin('assignment.role', 'role')
+      .innerJoin('role.permissions', 'permission')
+      .where('permission.code = :permission', { permission: 'diffusion_requests.update_status' })
+      .andWhere('user.is_active = true')
+      .andWhere('assignment.revoked_at IS NULL')
+      .andWhere('(assignment.expires_at IS NULL OR assignment.expires_at > :now)', { now: new Date() })
+      .andWhere('assignment.department_id IS NULL')
+      .select(['user.id', 'user.displayName', 'user.email'])
+      .distinct(true)
+      .orderBy('user.displayName', 'ASC')
+      .getMany();
+  }
+
+  save(request: DiffusionRequest): Promise<DiffusionRequest> {
+    return this.requests.save(request);
+  }
+}
