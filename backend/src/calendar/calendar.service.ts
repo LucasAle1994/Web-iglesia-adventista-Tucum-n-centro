@@ -206,6 +206,7 @@ export class CalendarService {
       scheduledAt,
       status: 'scheduled' as const,
       cancelledAt: null,
+      sentAt: null,
     });
     const saved = await this.repository.saveReminder(reminder);
     return { id: saved.id, eventId: event.id, scheduledAt: saved.scheduledAt, status: saved.status };
