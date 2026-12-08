@@ -6,6 +6,7 @@ import { Activity } from '../../activities/entities/activity.entity';
 import { DiffusionRequest } from '../../diffusion-requests/entities/diffusion-request.entity';
 import { CalendarEvent } from '../entities/calendar-event.entity';
 import { CalendarEventReminder } from '../entities/calendar-event-reminder.entity';
+import { CalendarNotification } from '../entities/calendar-notification.entity';
 
 @Injectable()
 export class CalendarRepository {
@@ -14,6 +15,8 @@ export class CalendarRepository {
     private readonly events: Repository<CalendarEvent>,
     @InjectRepository(CalendarEventReminder)
     private readonly reminders: Repository<CalendarEventReminder>,
+    @InjectRepository(CalendarNotification)
+    private readonly notifications: Repository<CalendarNotification>,
     @InjectRepository(User)
     private readonly users: Repository<User>,
     @InjectRepository(Activity)
@@ -69,7 +72,7 @@ export class CalendarRepository {
 
   listUserReminders(userId: string): Promise<CalendarEventReminder[]> {
     return this.reminders.find({
-      where: { recipient: { id: userId }, status: 'scheduled' },
+      where: { recipient: { id: userId }, status: 'scheduled', sentAt: IsNull() },
       relations: {
         event: {
           createdBy: true,
@@ -90,5 +93,22 @@ export class CalendarRepository {
 
   saveReminder(reminder: CalendarEventReminder): Promise<CalendarEventReminder> {
     return this.reminders.save(reminder);
+  }
+
+  listUserNotifications(userId: string): Promise<CalendarNotification[]> {
+    return this.notifications.find({
+      where: { recipient: { id: userId } },
+      relations: { event: true },
+      order: { createdAt: 'DESC' },
+      take: 50,
+    });
+  }
+
+  findNotification(id: string): Promise<CalendarNotification | null> {
+    return this.notifications.findOne({ where: { id }, relations: { recipient: true } });
+  }
+
+  saveNotification(notification: CalendarNotification): Promise<CalendarNotification> {
+    return this.notifications.save(notification);
   }
 }
