@@ -70,7 +70,13 @@ export class CalendarRepository {
   listUserReminders(userId: string): Promise<CalendarEventReminder[]> {
     return this.reminders.find({
       where: { recipient: { id: userId }, status: 'scheduled' },
-      relations: { event: true },
+      relations: {
+        event: {
+          createdBy: true,
+          activity: { department: true },
+          diffusionRequest: { department: true },
+        },
+      },
       order: { scheduledAt: 'ASC' },
     });
   }

@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ActivitiesModule } from '../activities/activities.module';
 import { Activity } from '../activities/entities/activity.entity';
 import { AuthModule } from '../auth/auth.module';
 import { User } from '../auth/entities/user.entity';
@@ -17,7 +16,6 @@ import { CalendarRepository } from './repositories/calendar.repository';
     TypeOrmModule.forFeature([CalendarEvent, CalendarEventReminder, User, Activity, DiffusionRequest]),
     AuthModule,
     AuthorizationModule,
-    ActivitiesModule,
   ],
   controllers: [CalendarController],
   providers: [CalendarRepository, CalendarService],

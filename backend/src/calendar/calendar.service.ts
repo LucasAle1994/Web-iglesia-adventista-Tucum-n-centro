@@ -23,7 +23,6 @@ export class CalendarService {
   ) {}
 
   async listEvents(actorId: string) {
-    await this.authorization.assertPermissions(actorId, ['calendar.read']);
     const events = await this.repository.listEvents();
     const visible: CalendarEvent[] = [];
     for (const event of events) {
@@ -116,7 +115,10 @@ export class CalendarService {
     if (dto.allDay !== undefined) event.allDay = dto.allDay;
     if (dto.location !== undefined) event.location = dto.location.trim() || null;
     if (dto.category !== undefined) event.category = dto.category.trim() || null;
-    if (dto.status !== undefined) event.status = dto.status;
+    if (dto.status !== undefined && dto.status !== event.status) {
+      this.assertStatusTransition(event.status, dto.status);
+      event.status = dto.status;
+    }
 
     const saved = await this.repository.saveEvent(event);
     const complete = await this.repository.findEvent(saved.id);
@@ -135,18 +137,28 @@ export class CalendarService {
 
   async listMyReminders(actorId: string) {
     await this.authorization.assertPermissions(actorId, ['calendar.read']);
-    return (await this.repository.listUserReminders(actorId)).map((reminder) => ({
-      id: reminder.id,
-      event: { id: reminder.event.id, title: reminder.event.title, startsAt: reminder.event.startsAt },
-      scheduledAt: reminder.scheduledAt,
-      status: reminder.status,
-    }));
+    const reminders = await this.repository.listUserReminders(actorId);
+    const visible = [];
+    for (const reminder of reminders) {
+      if (await this.canReadEvent(reminder.event, actorId)) {
+        visible.push({
+          id: reminder.id,
+          event: { id: reminder.event.id, title: reminder.event.title, startsAt: reminder.event.startsAt },
+          scheduledAt: reminder.scheduledAt,
+          status: reminder.status,
+        });
+      }
+    }
+    return visible;
   }
 
   async createMyReminder(eventId: string, dto: CreateCalendarReminderDto, actorId: string) {
     const event = await this.repository.findEvent(eventId);
     if (!event || !(await this.canReadEvent(event, actorId))) {
       throw new NotFoundException('No se encontró el evento del calendario.');
+    }
+    if (event.status !== CalendarEventStatus.SCHEDULED) {
+      throw new BadRequestException('Sólo se pueden programar recordatorios para eventos pendientes.');
     }
     const scheduledAt = new Date(dto.scheduledAt);
     if (Number.isNaN(scheduledAt.getTime()) || scheduledAt <= new Date()) {
@@ -185,6 +197,17 @@ export class CalendarService {
   private async canReadEvent(event: CalendarEvent, actorId: string): Promise<boolean> {
     const departmentId = event.activity?.department?.id ?? event.diffusionRequest?.department?.id;
     return this.authorization.hasPermissions(actorId, ['calendar.read'], departmentId);
+  }
+
+  private assertStatusTransition(current: CalendarEventStatus, next: CalendarEventStatus): void {
+    const transitions: Record<CalendarEventStatus, CalendarEventStatus[]> = {
+      [CalendarEventStatus.SCHEDULED]: [CalendarEventStatus.COMPLETED, CalendarEventStatus.CANCELLED],
+      [CalendarEventStatus.COMPLETED]: [],
+      [CalendarEventStatus.CANCELLED]: [],
+    };
+    if (!transitions[current].includes(next)) {
+      throw new BadRequestException('El cambio de estado solicitado no está permitido.');
+    }
   }
 
   private parseDateRange(startsAtValue: string, endsAtValue?: string) {
