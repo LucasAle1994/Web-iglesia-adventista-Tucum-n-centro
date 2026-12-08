@@ -24,7 +24,7 @@ export class DiffusionRequestAttachment {
     nullable: false,
     onDelete: 'CASCADE',
   })
-  @JoinColumn({ name: 'diffusion_request_id' })
+  @JoinColumn({ name: 'diffusion_request_id', foreignKeyConstraintName: 'FK_diffusion_request_attachments_request' })
   request!: DiffusionRequest;
 
   @Column({ type: 'varchar', length: 24, default: 'cloudinary' })
