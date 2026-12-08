@@ -5,6 +5,7 @@ import { AuthorizationModule } from './authorization/authorization.module';
 import { AuthModule } from './auth/auth.module';
 import { environmentValidationSchema } from './config/environment-validation.schema';
 import { HealthModule } from './health/health.module';
+import { UserManagementModule } from './users/user-management.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { HealthModule } from './health/health.module';
     AuthModule,
     AuthorizationModule,
     HealthModule,
+    UserManagementModule,
   ],
 })
 export class AppModule {}

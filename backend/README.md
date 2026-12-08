@@ -70,6 +70,27 @@ npm run user:create-initial
 
 La contraseña debe tener entre 14 y 128 caracteres. El comando se niega a crear otra cuenta si ya existe un usuario. No cargar contraseñas ni secretos reales en el repositorio.
 
+## Administración de usuarios
+
+Los endpoints administrativos requieren una sesión autenticada y verifican permisos en el backend:
+
+- `GET /api/v1/admin/users`: listado paginado; admite `page`, `pageSize` y `search`.
+- `POST /api/v1/admin/users`: crea una cuenta con correo, nombre y contraseña inicial.
+- `PATCH /api/v1/admin/users/:userId`: actualiza correo o nombre.
+- `POST /api/v1/admin/users/:userId/deactivate`: desactiva la cuenta y revoca sus sesiones.
+- `POST /api/v1/admin/users/:userId/activate`: reactiva la cuenta; no restaura sesiones anteriores.
+- `GET /api/v1/admin/roles`: consulta los roles del sistema y sus permisos.
+- `GET /api/v1/admin/departments`: consulta departamentos activos.
+- `GET /api/v1/admin/users/:userId/roles`: consulta asignaciones del usuario.
+- `POST /api/v1/admin/users/:userId/roles`: asigna un rol global o departamental.
+- `DELETE /api/v1/admin/users/:userId/roles/:assignmentId`: revoca una asignación sin borrarla.
+
+Las contraseñas iniciales deben tener entre 14 y 128 caracteres. Nunca se devuelve el hash ni la contraseña. Los cambios de cuentas y asignaciones se registran en `user_management_audit_logs`. El backend impide desactivar o revocar la última asignación de superadministrador activo y no permite desactivar la propia cuenta.
+
+La asignación departamental comprueba el permiso contra el departamento solicitado y verifica que el departamento exista y esté activo. Los endpoints de negocio deberán seguir validando el departamento real del recurso; estos endpoints administrativos no reemplazan esa comprobación.
+
+Para habilitar esta funcionalidad en una base nueva será necesario aplicar, en orden, las migraciones de autenticación, autorización y auditoría de administración. Ninguna se ejecuta automáticamente al iniciar la API.
+
 ## Comandos de calidad
 
 ```bash
