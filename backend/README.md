@@ -36,9 +36,9 @@ No existe registro público ni se crea un usuario administrador por defecto. El 
 npm run migration:run
 
 # Definir estas variables solo para el comando (no agregarlas al repositorio)
-INITIAL_USER_EMAIL=correo@dominio.com
-INITIAL_USER_DISPLAY_NAME="Nombre y apellido"
-INITIAL_USER_PASSWORD="una-clave-larga-y-unica"
+export INITIAL_USER_EMAIL=correo@dominio.com
+export INITIAL_USER_DISPLAY_NAME="Nombre y apellido"
+export INITIAL_USER_PASSWORD="una-clave-larga-y-unica"
 npm run user:create-initial
 ```
 
