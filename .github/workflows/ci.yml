@@ -99,6 +99,37 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/iglesia_comunicaciones_test
 
+      - name: Smoke test API startup with temporary synchronize enabled
+        run: |
+          node dist/main > /tmp/iglesia-backend.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:3000/api/v1/health; then
+              echo "API started and health endpoint responded."
+              npm run schema:log --silent > /tmp/iglesia-schema-after-start.log 2>&1
+              if grep -Eiq '(CREATE TABLE|ALTER TABLE|DROP TABLE|CREATE INDEX|DROP INDEX|ADD CONSTRAINT|DROP CONSTRAINT|RENAME TO|TRUNCATE TABLE)' /tmp/iglesia-schema-after-start.log; then
+                cat /tmp/iglesia-schema-after-start.log
+                echo "synchronize changed the migrated schema unexpectedly."
+                exit 1
+              fi
+              echo "Runtime synchronize did not change the migrated schema."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/iglesia-backend.log
+          exit 1
+        working-directory: backend
+        env:
+          NODE_ENV: test
+          PORT: 3000
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/iglesia_comunicaciones_test
+          AUTH_ACCESS_TOKEN_SECRET: ci-access-secret-with-at-least-32-characters
+          AUTH_REFRESH_TOKEN_SECRET: ci-refresh-secret-different-and-over-32-characters
+          CORS_ORIGIN: http://localhost:3001
+          SWAGGER_ENABLED: false
+
       - name: Validate backend
         run: |
           npm run lint
