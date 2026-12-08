@@ -27,7 +27,7 @@ La comprobación de salud está disponible en `GET /api/v1/health`. Swagger se s
 - `POST /api/v1/auth/logout`: revoca la sesión.
 - `GET /api/v1/auth/me`: devuelve el usuario autenticado.
 
-Los tokens se entregan únicamente en cookies `httpOnly`; el refresh token se almacena en la base de datos como hash y se rota en cada renovación. Las cookies usan `SameSite=Strict`, `Secure` en producción y validación estricta del encabezado `Origin` en operaciones de sesión.
+Los tokens se entregan únicamente en cookies `httpOnly`; el refresh token se almacena en la base de datos como hash y se rota en cada renovación. Las cookies son `httpOnly`, usan `Secure` en producción y validación estricta del encabezado `Origin` en operaciones de sesión. `AUTH_COOKIE_SAME_SITE` admite `strict`, `lax` o `none`: usar `none` únicamente si frontend y API quedan en sitios distintos (por ejemplo, dominios de alojamiento diferentes); en ese caso el backend fuerza `Secure`, por lo que se requiere HTTPS. Si se configuran subdominios del mismo dominio institucional, preferir `strict`.
 
 No existe registro público ni se crea un usuario administrador por defecto. El alta del primer usuario se realiza de forma controlada y solo si la tabla está vacía:
 
