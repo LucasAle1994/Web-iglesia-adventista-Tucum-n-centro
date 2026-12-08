@@ -4,6 +4,7 @@ import {
   CreateDateColumn,
   Entity,
   Index,
+  Unique,
   JoinColumn,
   ManyToOne,
   PrimaryColumn,
@@ -11,7 +12,7 @@ import {
 import { DiffusionRequest } from './diffusion-request.entity';
 
 @Entity({ name: 'diffusion_request_attachments' })
-@Index('UQ_diffusion_request_attachments_public_id', ['publicId'], { unique: true })
+@Unique('UQ_diffusion_request_attachments_public_id', ['publicId'])
 @Index('IDX_diffusion_request_attachments_request', ['request', 'createdAt'])
 @Check('CK_diffusion_request_attachments_provider', '"provider" = \'cloudinary\'')
 @Check('CK_diffusion_request_attachments_resource_type', '"resource_type" IN (\'image\', \'raw\')')
