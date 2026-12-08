@@ -1,0 +1,210 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { User } from '../auth/entities/user.entity';
+import { AuthorizationService } from '../authorization/authorization.service';
+import { CreateActivityDto } from './dto/create-activity.dto';
+import { UpdateActivityDto } from './dto/update-activity.dto';
+import { Activity } from './entities/activity.entity';
+import { ActivityStatus } from './enums/activity-status.enum';
+import { ActivitiesRepository } from './repositories/activities.repository';
+
+@Injectable()
+export class ActivitiesService {
+  constructor(
+    private readonly repository: ActivitiesRepository,
+    private readonly authorization: AuthorizationService,
+  ) {}
+
+  async list(actorId: string) {
+    const activities = await this.repository.list();
+    const canReadGlobally = await this.authorization.hasPermissions(actorId, ['activities.read']);
+    const visible: Activity[] = [];
+
+    for (const activity of activities) {
+      if (
+        canReadGlobally ||
+        (await this.authorization.hasPermissions(
+          actorId,
+          ['activities.read'],
+          activity.department.id,
+        ))
+      ) {
+        visible.push(activity);
+      }
+    }
+
+    return visible.map((activity) => this.toView(activity));
+  }
+
+  async getOne(id: string, actorId: string) {
+    const activity = await this.repository.findById(id);
+    if (!activity) throw new NotFoundException('No se encontró la actividad.');
+
+    const allowed = await this.authorization.hasPermissions(actorId, ['activities.read']) ||
+      await this.authorization.hasPermissions(
+        actorId,
+        ['activities.read'],
+        activity.department.id,
+      );
+
+    if (!allowed) throw new NotFoundException('No se encontró la actividad.');
+    return this.toView(activity);
+  }
+
+  async create(dto: CreateActivityDto, actorId: string) {
+    const department = await this.repository.findActiveDepartment(dto.departmentId);
+    if (!department) throw new NotFoundException('No se encontró un departamento activo.');
+
+    await this.authorization.assertPermissions(
+      actorId,
+      ['activities.create'],
+      department.id,
+    );
+
+    const { startAt, endAt } = this.parseAndValidateDates(dto.startAt, dto.endAt);
+    const responsible = dto.responsibleUserId
+      ? await this.repository.findActiveUser(dto.responsibleUserId)
+      : null;
+    if (dto.responsibleUserId && !responsible) {
+      throw new NotFoundException('No se encontró un responsable activo.');
+    }
+
+    const activity = Object.assign(new Activity(), {
+      id: randomUUID(),
+      department,
+      createdBy: { id: actorId } as User,
+      responsible,
+      title: dto.title.trim(),
+      description: dto.description?.trim() || null,
+      category: dto.category?.trim() || null,
+      startAt,
+      endAt,
+      location: dto.location?.trim() || null,
+      visibility: dto.visibility ?? 'internal',
+      status: ActivityStatus.PLANNED,
+      internalNotes: dto.internalNotes?.trim() || null,
+      archivedAt: null,
+    });
+
+    const saved = await this.repository.save(activity);
+    const complete = await this.repository.findById(saved.id);
+    if (!complete) throw new NotFoundException('No se pudo recuperar la actividad creada.');
+    return this.toView(complete);
+  }
+
+  async update(id: string, dto: UpdateActivityDto, actorId: string) {
+    const activity = await this.repository.findById(id);
+    if (!activity) throw new NotFoundException('No se encontró la actividad.');
+
+    await this.authorization.assertPermissions(
+      actorId,
+      ['activities.update'],
+      activity.department.id,
+    );
+
+    const nextStart = dto.startAt ? new Date(dto.startAt) : activity.startAt;
+    const nextEnd = dto.endAt !== undefined
+      ? (dto.endAt ? new Date(dto.endAt) : null)
+      : activity.endAt;
+    this.assertDateRange(nextStart, nextEnd);
+
+    if (dto.responsibleUserId !== undefined) {
+      if (dto.responsibleUserId === null) {
+        activity.responsible = null;
+      } else {
+        const responsible = await this.repository.findActiveUser(dto.responsibleUserId);
+        if (!responsible) throw new NotFoundException('No se encontró un responsable activo.');
+        activity.responsible = responsible;
+      }
+    }
+
+    if (dto.title !== undefined) activity.title = dto.title.trim();
+    if (dto.description !== undefined) activity.description = dto.description.trim() || null;
+    if (dto.category !== undefined) activity.category = dto.category.trim() || null;
+    if (dto.startAt !== undefined) activity.startAt = nextStart;
+    if (dto.endAt !== undefined) activity.endAt = nextEnd;
+    if (dto.location !== undefined) activity.location = dto.location.trim() || null;
+    if (dto.visibility !== undefined) activity.visibility = dto.visibility;
+    if (dto.internalNotes !== undefined) activity.internalNotes = dto.internalNotes.trim() || null;
+    if (dto.status !== undefined && dto.status !== activity.status) {
+      this.assertStatusTransition(activity.status, dto.status);
+      activity.status = dto.status;
+    }
+
+    const saved = await this.repository.save(activity);
+    const complete = await this.repository.findById(saved.id);
+    if (!complete) throw new NotFoundException('No se pudo recuperar la actividad actualizada.');
+    return this.toView(complete);
+  }
+
+  async archive(id: string, actorId: string) {
+    const activity = await this.repository.findById(id);
+    if (!activity) throw new NotFoundException('No se encontró la actividad.');
+
+    await this.authorization.assertPermissions(
+      actorId,
+      ['activities.delete'],
+      activity.department.id,
+    );
+
+    activity.archivedAt = new Date();
+    await this.repository.save(activity);
+    return { id: activity.id, archived: true };
+  }
+
+  private parseAndValidateDates(startAt: string, endAt?: string) {
+    const start = new Date(startAt);
+    const end = endAt ? new Date(endAt) : null;
+    this.assertDateRange(start, end);
+    return { startAt: start, endAt: end };
+  }
+
+  private assertDateRange(startAt: Date, endAt: Date | null): void {
+    if (Number.isNaN(startAt.getTime()) || (endAt && Number.isNaN(endAt.getTime()))) {
+      throw new BadRequestException('Las fechas de la actividad no son válidas.');
+    }
+    if (endAt && endAt <= startAt) {
+      throw new BadRequestException('La fecha de finalización debe ser posterior al inicio.');
+    }
+  }
+
+  private assertStatusTransition(current: ActivityStatus, next: ActivityStatus): void {
+    const transitions: Record<ActivityStatus, ActivityStatus[]> = {
+      [ActivityStatus.PLANNED]: [ActivityStatus.CONFIRMED, ActivityStatus.CANCELLED],
+      [ActivityStatus.CONFIRMED]: [ActivityStatus.COMPLETED, ActivityStatus.CANCELLED],
+      [ActivityStatus.COMPLETED]: [],
+      [ActivityStatus.CANCELLED]: [],
+    };
+
+    if (!transitions[current].includes(next)) {
+      throw new BadRequestException('El cambio de estado solicitado no está permitido.');
+    }
+  }
+
+  private toView(activity: Activity) {
+    return {
+      id: activity.id,
+      department: { id: activity.department.id, name: activity.department.name },
+      createdBy: { id: activity.createdBy.id, displayName: activity.createdBy.displayName },
+      responsible: activity.responsible
+        ? { id: activity.responsible.id, displayName: activity.responsible.displayName }
+        : null,
+      title: activity.title,
+      description: activity.description,
+      category: activity.category,
+      startAt: activity.startAt,
+      endAt: activity.endAt,
+      location: activity.location,
+      visibility: activity.visibility,
+      status: activity.status,
+      internalNotes: activity.internalNotes,
+      createdAt: activity.createdAt,
+      updatedAt: activity.updatedAt,
+    };
+  }
+}
