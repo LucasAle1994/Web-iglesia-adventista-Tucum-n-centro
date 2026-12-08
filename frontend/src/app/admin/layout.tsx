@@ -57,6 +57,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <Link className={pathname.startsWith("/admin/solicitudes") ? "sidebar-link active" : "sidebar-link"} href="/admin/solicitudes">
             <span aria-hidden="true">↗</span> Solicitudes
           </Link>
+          <Link className={pathname.startsWith("/admin/actividades") ? "sidebar-link active" : "sidebar-link"} href="/admin/actividades">
+            <span aria-hidden="true">▦</span> Actividades
+          </Link>
           <Link className={pathname.startsWith("/admin/departamentos") ? "sidebar-link active" : "sidebar-link"} href="/admin/departamentos">
             <span aria-hidden="true">▥</span> Departamentos
           </Link>
@@ -76,7 +79,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       </aside>
       <div className="admin-main">
         <header className="admin-topbar">
-          <span>{pathname === "/admin" ? "Inicio" : pathname.startsWith("/admin/departamentos") ? "Departamentos" : pathname.startsWith("/admin/solicitudes") ? "Solicitudes de difusión" : "Administración"}</span>
+          <span>{pathname === "/admin" ? "Inicio" : pathname.startsWith("/admin/departamentos") ? "Departamentos" : pathname.startsWith("/admin/solicitudes") ? "Solicitudes de difusión" : pathname.startsWith("/admin/actividades") ? "Actividades" : "Administración"}</span>
           <span className="topbar-user">{user.displayName}</span>
         </header>
         <main className="admin-content">{children}</main>
