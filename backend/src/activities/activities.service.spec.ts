@@ -7,6 +7,7 @@ import { ActivityStatus } from './enums/activity-status.enum';
 describe('ActivitiesService', () => {
   let repository: {
     list: ReturnType<typeof vi.fn>;
+    listActiveDepartments: ReturnType<typeof vi.fn>;
     findById: ReturnType<typeof vi.fn>;
     findActiveDepartment: ReturnType<typeof vi.fn>;
     findActiveUser: ReturnType<typeof vi.fn>;
@@ -21,6 +22,10 @@ describe('ActivitiesService', () => {
   beforeEach(() => {
     repository = {
       list: vi.fn().mockResolvedValue([]),
+      listActiveDepartments: vi.fn().mockResolvedValue([
+        { id: 'department-1', name: 'Ministerio Joven' },
+        { id: 'department-2', name: 'Ministerio de Salud' },
+      ]),
       findById: vi.fn(),
       findActiveDepartment: vi.fn().mockResolvedValue({
         id: 'department-1',
@@ -40,6 +45,16 @@ describe('ActivitiesService', () => {
       repository as unknown as ActivitiesRepository,
       authorization as unknown as AuthorizationService,
     );
+  });
+
+  it('returns only departments where the user can create activities', async () => {
+    authorization.hasPermissions.mockImplementation(
+      async (_actorId, _permissions, departmentId) => departmentId === 'department-1',
+    );
+
+    const result = await service.listCreatableDepartments('actor-1');
+
+    expect(result).toEqual([{ id: 'department-1', name: 'Ministerio Joven' }]);
   });
 
   it('creates an activity with planned status and department from the database', async () => {
