@@ -17,7 +17,7 @@ export class AuthSession {
   id!: string;
 
   @ManyToOne(() => User, { onDelete: 'CASCADE', nullable: false })
-  @JoinColumn({ name: 'user_id' })
+  @JoinColumn({ name: 'user_id', foreignKeyConstraintName: 'FK_auth_sessions_user_id' })
   user!: User;
 
   @Column({ name: 'refresh_token_hash', type: 'text' })
