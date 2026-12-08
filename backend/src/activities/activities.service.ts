@@ -41,6 +41,25 @@ export class ActivitiesService {
     return Promise.all(visible.map((activity) => this.toView(activity, actorId)));
   }
 
+  async listCreatableDepartments(actorId: string) {
+    const departments = await this.repository.listActiveDepartments();
+    const allowed = [];
+
+    for (const department of departments) {
+      if (
+        await this.authorization.hasPermissions(
+          actorId,
+          ['activities.create'],
+          department.id,
+        )
+      ) {
+        allowed.push({ id: department.id, name: department.name });
+      }
+    }
+
+    return allowed;
+  }
+
   async getOne(id: string, actorId: string) {
     const activity = await this.repository.findById(id);
     if (!activity) throw new NotFoundException('No se encontró la actividad.');
