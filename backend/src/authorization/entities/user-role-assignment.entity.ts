@@ -23,25 +23,25 @@ export class UserRoleAssignment {
   id!: string;
 
   @ManyToOne(() => User, { nullable: false, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'user_id' })
+  @JoinColumn({ name: 'user_id', foreignKeyConstraintName: 'FK_user_role_assignments_user' })
   user!: User;
 
   @ManyToOne(() => Role, (role) => role.assignments, {
     nullable: false,
     onDelete: 'RESTRICT',
   })
-  @JoinColumn({ name: 'role_id' })
+  @JoinColumn({ name: 'role_id', foreignKeyConstraintName: 'FK_user_role_assignments_role' })
   role!: Role;
 
   @ManyToOne(() => Department, (department) => department.roleAssignments, {
     nullable: true,
     onDelete: 'RESTRICT',
   })
-  @JoinColumn({ name: 'department_id' })
+  @JoinColumn({ name: 'department_id', foreignKeyConstraintName: 'FK_user_role_assignments_department' })
   department!: Department | null;
 
   @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
-  @JoinColumn({ name: 'granted_by_user_id' })
+  @JoinColumn({ name: 'granted_by_user_id', foreignKeyConstraintName: 'FK_user_role_assignments_granted_by' })
   grantedBy!: User | null;
 
   @Column({ name: 'granted_at', type: 'timestamptz', default: () => 'now()' })
