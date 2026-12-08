@@ -1,7 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, EntityManager, Repository } from 'typeorm';
 import { AuthSession } from '../auth/entities/auth-session.entity';
 import { User } from '../auth/entities/user.entity';
 import { Department } from '../authorization/entities/department.entity';
@@ -214,6 +214,10 @@ export class UserManagementRepository {
     actorId: string,
   ): Promise<UserRoleAssignment | null> {
     return this.dataSource.transaction(async (manager) => {
+      await manager.query(
+        'SELECT pg_advisory_xact_lock(hashtext($1)::bigint)',
+        ['user-management-system-admin-safety'],
+      );
       const usersRepository = manager.getRepository(User);
       const rolesRepository = manager.getRepository(Role);
       const departmentsRepository = manager.getRepository(Department);
@@ -223,7 +227,6 @@ export class UserManagementRepository {
       const role = await rolesRepository.findOne({ where: { code: input.roleCode } });
       if (!user || !role) return null;
       if (!user.isActive) {
-        const { ConflictException } = await import('@nestjs/common');
         throw new ConflictException('No se pueden asignar roles a una cuenta inactiva.');
       }
 
@@ -235,16 +238,20 @@ export class UserManagementRepository {
         if (!department) return null;
       }
 
-      const existing = await assignmentsRepository.findOne({
-        where: {
-          user: { id: input.userId },
-          role: { id: role.id },
-          department: department ? { id: department.id } : null,
-          revokedAt: null,
-        },
-      });
+      const existingQuery = assignmentsRepository
+        .createQueryBuilder('assignment')
+        .where('assignment.user_id = :userId', { userId: input.userId })
+        .andWhere('assignment.role_id = :roleId', { roleId: role.id })
+        .andWhere('assignment.revoked_at IS NULL');
+      if (department) {
+        existingQuery.andWhere('assignment.department_id = :departmentId', {
+          departmentId: department.id,
+        });
+      } else {
+        existingQuery.andWhere('assignment.department_id IS NULL');
+      }
+      const existing = await existingQuery.getOne();
       if (existing) {
-        const { ConflictException } = await import('@nestjs/common');
         throw new ConflictException('El usuario ya tiene esa asignación sin revocar.');
       }
 
@@ -297,7 +304,6 @@ export class UserManagementRepository {
       if (isActiveSystemAdmin) {
         const activeAdministrators = await this.countActiveSystemAdministrators(manager);
         if (activeAdministrators <= 1) {
-          const { ConflictException } = await import('@nestjs/common');
           throw new ConflictException(
             'No se puede revocar la última asignación de superadministrador activo.',
           );
@@ -316,7 +322,7 @@ export class UserManagementRepository {
   }
 
   private async countActiveSystemAdministrators(
-    manager: import('typeorm').EntityManager,
+    manager: EntityManager,
   ): Promise<number> {
     return manager
       .getRepository(UserRoleAssignment)
