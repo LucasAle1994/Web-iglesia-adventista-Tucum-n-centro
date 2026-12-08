@@ -189,11 +189,23 @@ export class ActivitiesService {
   }
 
   private async toView(activity: Activity, actorId: string) {
-    const canReadInternalNotes = await this.authorization.hasPermissions(
-      actorId,
-      ['activities.update'],
-      activity.department.id,
-    );
+    const [canReadInternalNotes, canUpdate, canArchive] = await Promise.all([
+      this.authorization.hasPermissions(
+        actorId,
+        ['activities.update'],
+        activity.department.id,
+      ),
+      this.authorization.hasPermissions(
+        actorId,
+        ['activities.update'],
+        activity.department.id,
+      ),
+      this.authorization.hasPermissions(
+        actorId,
+        ['activities.delete'],
+        activity.department.id,
+      ),
+    ]);
 
     return {
       id: activity.id,
@@ -211,6 +223,8 @@ export class ActivitiesService {
       visibility: activity.visibility,
       status: activity.status,
       ...(canReadInternalNotes ? { internalNotes: activity.internalNotes } : {}),
+      canUpdate,
+      canArchive,
       createdAt: activity.createdAt,
       updatedAt: activity.updatedAt,
     };
