@@ -19,7 +19,8 @@
     "test:cov": "vitest run --coverage",
     "migration:run": "typeorm-ts-node-commonjs migration:run -d src/database/data-source.ts",
     "migration:revert": "typeorm-ts-node-commonjs migration:revert -d src/database/data-source.ts",
-    "migration:generate": "typeorm-ts-node-commonjs migration:generate -d src/database/data-source.ts"
+    "migration:generate": "typeorm-ts-node-commonjs migration:generate -d src/database/data-source.ts",
+    "user:create-initial": "npm run build && node dist/auth/scripts/create-initial-user.js"
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
