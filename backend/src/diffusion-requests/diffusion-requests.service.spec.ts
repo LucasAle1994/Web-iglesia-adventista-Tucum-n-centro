@@ -13,6 +13,7 @@ describe('DiffusionRequestsService', () => {
     findActiveUser: ReturnType<typeof vi.fn>;
     listAssignableUsers: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
+    saveAttachments: ReturnType<typeof vi.fn>;
   };
   let authorization: {
     hasPermissions: ReturnType<typeof vi.fn>;
@@ -29,6 +30,7 @@ describe('DiffusionRequestsService', () => {
       findActiveUser: vi.fn(),
       listAssignableUsers: vi.fn(),
       save: vi.fn(async (request) => request),
+      saveAttachments: vi.fn(async (items) => items),
     };
     authorization = {
       hasPermissions: vi.fn().mockResolvedValue(false),
@@ -37,6 +39,7 @@ describe('DiffusionRequestsService', () => {
     service = new DiffusionRequestsService(
       repository as unknown as DiffusionRequestsRepository,
       authorization as unknown as AuthorizationService,
+      { upload: vi.fn(), delete: vi.fn() } as never,
     );
   });
 
