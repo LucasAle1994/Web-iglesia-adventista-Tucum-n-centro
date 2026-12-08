@@ -5,6 +5,7 @@ import { AuthorizationModule } from './authorization/authorization.module';
 import { AuthModule } from './auth/auth.module';
 import { environmentValidationSchema } from './config/environment-validation.schema';
 import { DepartmentsModule } from './departments/departments.module';
+import { DiffusionRequestsModule } from './diffusion-requests/diffusion-requests.module';
 import { HealthModule } from './health/health.module';
 import { UserManagementModule } from './users/user-management.module';
 
@@ -34,6 +35,7 @@ import { UserManagementModule } from './users/user-management.module';
     AuthModule,
     AuthorizationModule,
     DepartmentsModule,
+    DiffusionRequestsModule,
     HealthModule,
     UserManagementModule,
   ],
