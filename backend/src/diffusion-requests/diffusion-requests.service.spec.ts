@@ -15,6 +15,7 @@ describe('DiffusionRequestsService', () => {
     save: ReturnType<typeof vi.fn>;
     saveAttachments: ReturnType<typeof vi.fn>;
     saveUpdate: ReturnType<typeof vi.fn>;
+    saveRequestAndUpdate: ReturnType<typeof vi.fn>;
   };
   let authorization: {
     hasPermissions: ReturnType<typeof vi.fn>;
@@ -33,6 +34,10 @@ describe('DiffusionRequestsService', () => {
       save: vi.fn(async (request) => request),
       saveAttachments: vi.fn(async (items) => items),
       saveUpdate: vi.fn(async (update) => ({ ...update, createdAt: new Date() })),
+      saveRequestAndUpdate: vi.fn(async (request, update) => {
+        await repository.saveUpdate(update);
+        return request;
+      }),
     };
     authorization = {
       hasPermissions: vi.fn().mockResolvedValue(false),
@@ -141,11 +146,14 @@ describe('DiffusionRequestsService', () => {
 
     await service.updateStatus(request.id, DiffusionRequestStatus.IN_PROGRESS, 'worker-1');
 
-    expect(repository.saveUpdate).toHaveBeenCalledWith(expect.objectContaining({
-      type: 'status_changed',
-      previousStatus: DiffusionRequestStatus.REVIEWING,
-      newStatus: DiffusionRequestStatus.IN_PROGRESS,
-    }));
+    expect(repository.saveRequestAndUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ status: DiffusionRequestStatus.IN_PROGRESS }),
+      expect.objectContaining({
+        type: 'status_changed',
+        previousStatus: DiffusionRequestStatus.REVIEWING,
+        newStatus: DiffusionRequestStatus.IN_PROGRESS,
+      }),
+    );
   });
 
   it('rejects invalid status transitions', async () => {
