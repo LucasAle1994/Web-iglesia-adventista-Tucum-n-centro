@@ -324,7 +324,7 @@ export default function DiffusionRequestsPage() {
         <section className="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="request-modal-title">
           <div className="modal-heading">
             <div><p className="overline">NUEVO PEDIDO</p><h2 id="request-modal-title">Solicitud de difusión</h2><p className="modal-subtitle">Completá la información para que Comunicaciones pueda evaluar y organizar el trabajo.</p></div>
-            <button className="modal-close" onClick={() => setModalOpen(false)} disabled={saving} aria-label="Cerrar">×</button>
+            <button className="modal-close" onClick={() => setModalOpen(false)} disabled={saving || Boolean(pendingUploadRequestId)} aria-label="Cerrar">×</button>
           </div>
           <form className="modal-form request-form" onSubmit={handleCreate}>
             <label htmlFor="request-department">Departamento solicitante</label>
@@ -365,8 +365,18 @@ export default function DiffusionRequestsPage() {
               type="file"
               multiple
               accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
-              disabled={saving || Boolean(pendingUploadRequestId)}
-              onChange={(event) => setSelectedFiles(Array.from(event.target.files ?? []))}
+              disabled={saving}
+              onChange={(event) => {
+                const files = Array.from(event.target.files ?? []);
+                if (files.length > 10 || files.some((file) => file.size > 10 * 1024 * 1024)) {
+                  setError("Podés seleccionar hasta 10 archivos y cada uno debe pesar como máximo 10 MB.");
+                  event.currentTarget.value = "";
+                  setSelectedFiles([]);
+                  return;
+                }
+                setError("");
+                setSelectedFiles(files);
+              }}
             />
             <p className="form-hint">
               Formatos permitidos: JPG, PNG, WebP y PDF. Máximo 10 MB por archivo.
@@ -384,7 +394,7 @@ export default function DiffusionRequestsPage() {
             </div>
             {error && <p className="form-error" role="alert">{error}</p>}
             <div className="modal-actions">
-              <button type="button" className="button button-secondary" onClick={() => setModalOpen(false)} disabled={saving}>Cancelar</button>
+              <button type="button" className="button button-secondary" onClick={() => setModalOpen(false)} disabled={saving || Boolean(pendingUploadRequestId)}>Cancelar</button>
               <button className="button button-primary" disabled={saving || !form.departmentId}>{saving ? "Enviando…" : pendingUploadRequestId ? "Reintentar carga de adjuntos" : "Enviar solicitud"}</button>
             </div>
           </form>
