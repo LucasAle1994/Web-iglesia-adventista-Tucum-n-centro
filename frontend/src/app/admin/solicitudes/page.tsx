@@ -34,6 +34,8 @@ interface DiffusionRequest {
   canAssign: boolean;
   canUpdateStatus: boolean;
   attachments: { id: string; originalName: string; mimeType: string; fileSize: number; secureUrl: string; createdAt: string }[];
+  updates?: { id: string; type: 'note' | 'status_changed' | 'assigned'; message: string; previousStatus: RequestStatus | null; newStatus: RequestStatus | null; createdBy: { id: string; displayName: string }; createdAt: string }[];
+  canAddUpdate: boolean;
 }
 type RequestForm = {
   departmentId: string; title: string; description: string; objective: string;
@@ -90,6 +92,7 @@ export default function DiffusionRequestsPage() {
   const [form, setForm] = useState<RequestForm>(emptyForm);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [pendingUploadRequestId, setPendingUploadRequestId] = useState<string | null>(null);
+  const [updateDrafts, setUpdateDrafts] = useState<Record<string, string>>({});
 
   async function loadRequests() {
     try {
@@ -220,6 +223,22 @@ export default function DiffusionRequestsPage() {
     } finally { setBusyId(""); }
   }
 
+  async function addObservation(requestId: string) {
+    const message = (updateDrafts[requestId] ?? '').trim();
+    if (!message) return;
+    setBusyId(requestId); setError(''); setNotice('');
+    try {
+      await apiRequest('admin/diffusion-requests/' + requestId + '/updates', {
+        method: 'POST', body: JSON.stringify({ message }),
+      });
+      setUpdateDrafts((current) => ({ ...current, [requestId]: '' }));
+      setNotice('La observación quedó registrada en el seguimiento.');
+      await loadRequests();
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.message : 'No se pudo guardar la observación.');
+    } finally { setBusyId(''); }
+  }
+
   return (
     <section className="requests-page">
       <div className="page-heading">
@@ -287,6 +306,24 @@ export default function DiffusionRequestsPage() {
                           {attachment.originalName}
                         </a>
                       ))}
+                    </div>
+                  )}
+                  {item.updates && item.updates.length > 0 && (
+                    <div className="request-meta request-history">
+                      <strong>Historial de seguimiento</strong>
+                      {item.updates.map((update) => (
+                        <div key={update.id}>
+                          <span><strong>{update.createdBy.displayName}</strong> · {new Date(update.createdAt).toLocaleString('es-AR')}</span>
+                          <p>{update.message}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {item.canAddUpdate && !['completed', 'rejected'].includes(item.status) && (
+                    <div className="request-observation">
+                      <label htmlFor={'observation-' + item.id}>Agregar observación interna</label>
+                      <textarea id={'observation-' + item.id} rows={2} maxLength={3000} value={updateDrafts[item.id] ?? ''} onChange={(event) => setUpdateDrafts((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="Dejá constancia de avances, pedidos de información o acuerdos..." />
+                      <button className="button button-secondary" type="button" disabled={busyId === item.id || !(updateDrafts[item.id] ?? '').trim()} onClick={() => void addObservation(item.id)}>{busyId === item.id ? 'Guardando…' : 'Guardar observación'}</button>
                     </div>
                   )}
                   <div className="request-actions">
